@@ -55,6 +55,11 @@ public class BossController : MonoBehaviour
     [SerializeField] private float sweepTravelTime = 0.75f, sweepWindupHeight = 2f;
     [SerializeField] private float phase2RiseTime = 1.5f;
     [SerializeField] private float armHitRadius = 2f, sweepWorldY = 0f;
+    [Header("Slam - lift then strike")]
+    [SerializeField, Min(0f)] private float slamRiseHeight = 1f;
+    [SerializeField, Min(0.01f)] private float slamRiseTime = 0.45f;
+    [SerializeField, Min(0f)] private float slamPeakHold = 0.12f;
+    [SerializeField, Min(0f)] private float slamMinimumDrop = 0.65f;
     [Header("Natural motion (optional shoulder references)")]
     [SerializeField] private Transform leftShoulder, rightShoulder;
     [SerializeField] private float hoverHeight = 0.15f, hoverFrequency = 0.65f;
@@ -501,10 +506,20 @@ public class BossController : MonoBehaviour
         if (!arm || !CanBodyAttack) yield break;
         bodyAttackActive = true;
         Vector3 target = player.transform.position;
-        Vector3 strike = BodyPositionForHand(arm, target);
-        yield return MoveBody(strike + Vector3.up * Mathf.Max(0.5f, sweepWindupHeight), bodyWindupTime,
+        Vector3 strike = ClampNormalAttackPosition(BodyPositionForHand(arm, target));
+        // Lift above the current/neutral hover height, not above the low impact pose.
+        // Align with the locked target during the lift, then strike vertically.
+        Vector3 peak = strike;
+        peak.y = Mathf.Max(transform.position.y, bodyHome.y) + Mathf.Max(0f, slamRiseHeight);
+        peak = ClampNormalAttackPosition(peak);
+        // Even an airborne target must not turn a downward slam into an upward hit.
+        strike.y = Mathf.Min(strike.y, peak.y - Mathf.Max(0f, slamMinimumDrop));
+        strike = ClampNormalAttackPosition(strike);
+        yield return MoveBody(peak, slamRiseTime,
             arm == leftArm ? -windupArmAngle : 0f, arm == rightArm ? windupArmAngle : 0f);
-        yield return new WaitForSeconds(0.35f);
+        if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
+        if (slamPeakHold > 0f) yield return new WaitForSeconds(slamPeakHold);
+        if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
         yield return MoveBody(strike, bodyDropTime, 0f, 0f, true);
         if (CanBodyAttack && InRange(arm)) player.TakeDamage(armDamage, arm.gameObject);
         yield return new WaitForSeconds(Mathf.Max(0f, impactHold));

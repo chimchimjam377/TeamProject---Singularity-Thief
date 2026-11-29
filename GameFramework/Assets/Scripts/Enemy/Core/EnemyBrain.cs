@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 namespace GameFramework.Enemy
@@ -7,6 +6,7 @@ namespace GameFramework.Enemy
     {
         Patrol,
         Chase,
+        Attack,
         Investigate
     }
 
@@ -16,26 +16,31 @@ namespace GameFramework.Enemy
         [Header("References")]
         [SerializeField] private GroundEnemyMovement movement;
         [SerializeField] private GroundEnemyPatrol patrol;
+        [SerializeField] private EnemyCombat combat;
 
         [Header("Chase Settings")]
-        [SerializeField] private float loseSightDelay = 1f;
+        [SerializeField] private float chaseMemoryDuration = 8f;
         [SerializeField] private float targetRefreshDistance = 0.15f;
 
-        [Header("Investigate Settings")]
-        [SerializeField] private float investigateDuration = 2f;
+        [Tooltip("최근에 시각적으로 발견한 것으로 인정할 시간")]
+        [SerializeField] private float visualContactGrace = 0.3f;
 
-        // 현재 행동 상태
+        [Header("Investigation Settings")]
+        [SerializeField] private float investigateDuration = 3f;
+
         public EnemyBrainState CurrentState { get; private set; }
+            = EnemyBrainState.Patrol;
 
-        // 마지막으로 플레이어를 발견한 위치
         public Vector2 LastKnownPosition { get; private set; }
 
+        private Transform currentTarget;
+
         private float lastSeenTime;
-
         private float lastCommandedX;
-        private bool hasCommandedPosition;
 
+        private bool hasCommandedPosition;
         private bool reachedInvestigationPoint;
+
         private float investigateTimer;
 
         private void Awake()
@@ -45,11 +50,9 @@ namespace GameFramework.Enemy
 
             if (patrol == null)
                 patrol = GetComponent<GroundEnemyPatrol>();
-        }
 
-        private void Start()
-        {
-            CurrentState = EnemyBrainState.Patrol;
+            if (combat == null)
+                combat = GetComponent<EnemyCombat>();
         }
 
         private void Update()
@@ -57,11 +60,14 @@ namespace GameFramework.Enemy
             switch (CurrentState)
             {
                 case EnemyBrainState.Patrol:
-                    UpdatePatrol();
                     break;
 
                 case EnemyBrainState.Chase:
                     UpdateChase();
+                    break;
+
+                case EnemyBrainState.Attack:
+                    // 공격 종료는 애니메이션 이벤트에서 처리
                     break;
 
                 case EnemyBrainState.Investigate:
@@ -70,14 +76,14 @@ namespace GameFramework.Enemy
             }
         }
 
-        // 시각 시스템으로부터 플레이어 발견 정보를 전달받음
+        // EnemyVision에서 호출
         public void ReportVisualTarget(Transform target)
         {
             if (target == null)
                 return;
 
-            // 추격 상태로 진입
-            if (CurrentState != EnemyBrainState.Chase)
+            if (CurrentState == EnemyBrainState.Patrol ||
+                CurrentState == EnemyBrainState.Investigate)
             {
                 patrol?.PausePatrol();
 
@@ -85,69 +91,112 @@ namespace GameFramework.Enemy
 
                 hasCommandedPosition = false;
 
-                Debug.Log($"{name} : 플레이어 발견! 추격 시작");
+                Debug.Log($"{name} : 플레이어 발견!");
             }
 
-            // 마지막 발견 위치 갱신
+            currentTarget = target;
+
             LastKnownPosition = target.position;
 
-            // 마지막 발견 시간 갱신
             lastSeenTime = Time.time;
 
-            // 플레이어의 위치로 이동 명령
-            SetChaseDestination(LastKnownPosition);
-        }
-
-        private void UpdatePatrol()
-        {
-            // 현재 순찰은 GroundEnemyPatrol이 담당
-        }
-
-        // 플레이어 추격
-        private void UpdateChase()
-        {
-            // 일정 시간 동안 발견하지 못하면 조사 시작
-            if (Time.time - lastSeenTime >= loseSightDelay)
+            // 공격 중에는 이동 명령을 다시 내리지 않는다.
+            if (CurrentState != EnemyBrainState.Attack)
             {
-                StartInvestigate();
+                CommandMoveTo(LastKnownPosition);
             }
         }
 
-        // 추격 목적지 갱신
-        private void SetChaseDestination(Vector2 position)
+        // 추적
+        private void UpdateChase()
         {
-            float targetX = position.x;
+            // 추적 기억 시간이 끝나면 수색 시작
+            if (Time.time - lastSeenTime >= chaseMemoryDuration)
+            {
+                StartInvestigation();
+                return;
+            }
+
+            bool hasRecentVisualContact =
+                currentTarget != null &&
+                Time.time - lastSeenTime <= visualContactGrace;
+
+            // 플레이어를 현재 시야에서 확인하고 공격 거리라면
+            if (hasRecentVisualContact &&
+                combat != null &&
+                combat.IsTargetInAttackRange(currentTarget))
+            {
+                movement.Stop();
+
+                movement.FaceTowards(currentTarget.position);
+
+                if (combat.TryStartAttack(currentTarget))
+                {
+                    CurrentState = EnemyBrainState.Attack;
+                }
+
+                return;
+            }
+
+            // 마지막으로 발견한 위치를 향해 추적
+            CommandMoveTo(LastKnownPosition);
+        }
+
+        private void CommandMoveTo(Vector2 destination)
+        {
+            float distance =
+                Mathf.Abs(destination.x - lastCommandedX);
 
             if (!hasCommandedPosition ||
-                Mathf.Abs(targetX - lastCommandedX) >= targetRefreshDistance)
+                distance >= targetRefreshDistance)
             {
-                movement.MoveTo(position);
+                movement.MoveTo(destination);
 
-                lastCommandedX = targetX;
+                lastCommandedX = destination.x;
                 hasCommandedPosition = true;
             }
         }
 
-        // 조사 상태 시작
-        private void StartInvestigate()
+        // 공격이 끝나면 호출
+        public void NotifyAttackFinished()
+        {
+            if (CurrentState != EnemyBrainState.Attack)
+                return;
+
+            if (Time.time - lastSeenTime >= chaseMemoryDuration)
+            {
+                StartInvestigation();
+                return;
+            }
+
+            CurrentState = EnemyBrainState.Chase;
+
+            hasCommandedPosition = false;
+        }
+
+        // 수색 시작
+        private void StartInvestigation()
         {
             CurrentState = EnemyBrainState.Investigate;
 
+            currentTarget = null;
+
             reachedInvestigationPoint = false;
+
             investigateTimer = investigateDuration;
 
             hasCommandedPosition = false;
 
-            // 마지막으로 발견했던 위치로 이동
+            movement.SetAnimationLocked(false);
+
             movement.MoveTo(LastKnownPosition);
 
-            Debug.Log($"{name} : 플레이어의 마지막 위치 조사");
+            Debug.Log($"{name} : 마지막 위치 수색");
         }
 
-        // 마지막 위치 조사
+        // 수색
         private void UpdateInvestigate()
         {
-            // 조사 위치에 아직 도착하지 않았다면
             if (!reachedInvestigationPoint)
             {
                 if (!movement.HasDestination)
@@ -156,13 +205,12 @@ namespace GameFramework.Enemy
 
                     movement.Stop();
 
-                    Debug.Log($"{name} : 주변 탐색 시작");
+                    Debug.Log($"{name} : 주변 수색 중");
                 }
 
                 return;
             }
 
-            // 주변을 탐색하는 시간
             investigateTimer -= Time.deltaTime;
 
             if (investigateTimer <= 0f)
@@ -171,22 +219,17 @@ namespace GameFramework.Enemy
             }
         }
 
-        // 순찰 복귀
         private void ReturnToPatrol()
         {
             CurrentState = EnemyBrainState.Patrol;
 
+            currentTarget = null;
+
             hasCommandedPosition = false;
 
-            // 기존 순찰 재개
-            if (patrol != null)
-            {
-                patrol.ResumePatrol();
-            }
-            else
-            {
-                movement.Stop();
-            }
+            movement.Stop();
+
+            patrol?.ResumePatrol();
 
             Debug.Log($"{name} : 순찰 복귀");
         }

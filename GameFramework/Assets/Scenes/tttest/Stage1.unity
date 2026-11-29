@@ -201,8 +201,6 @@ GameObject:
   - component: {fileID: 193956962}
   - component: {fileID: 193956963}
   - component: {fileID: 193956966}
-  - component: {fileID: 193956965}
-  - component: {fileID: 193956964}
   m_Layer: 0
   m_Name: GroundEnemy
   m_TagString: Untagged
@@ -289,8 +287,8 @@ Transform:
   m_Children:
   - {fileID: 1252021296}
   - {fileID: 932759503}
-  - {fileID: 1147385880}
   - {fileID: 739889071}
+  - {fileID: 1147385880}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &193956961
@@ -323,7 +321,7 @@ MonoBehaviour:
   visual: {fileID: 1252021296}
   groundCheck: {fileID: 739889071}
   animationController: {fileID: 193956961}
-  moveSpeed: 2.5
+  moveSpeed: 5
   stoppingDistance: 0.08
   groundLayer:
     serializedVersion: 2
@@ -348,7 +346,7 @@ MonoBehaviour:
   - {fileID: 1012496060}
   patrolMode: 0
   waitTime: 1.5
---- !u!114 &193956964
+--- !u!114 &193956966
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -357,20 +355,71 @@ MonoBehaviour:
   m_GameObject: {fileID: 193956956}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a8652eca840f7d14e989308b790e53ce, type: 3}
+  m_Script: {fileID: 11500000, guid: b4f13443e9c990a40b3a82c62215315d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyVision
-  brain: {fileID: 193956966}
-  visual: {fileID: 1252021296}
-  playerTag: Player
-  viewAngle: 120
---- !u!58 &193956965
-CircleCollider2D:
+  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyBrain
+  movement: {fileID: 193956962}
+  patrol: {fileID: 193956963}
+  chaseMemoryDuration: 4
+  targetRefreshDistance: 0.15
+  investigateDuration: 6
+--- !u!1 &213719654
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 193956956}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 213719655}
+  - component: {fileID: 213719657}
+  - component: {fileID: 213719656}
+  m_Layer: 0
+  m_Name: SoundZone_A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &213719655
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213719654}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 33.66, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2062814478}
+  m_Father: {fileID: 233918932}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &213719656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213719654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30dfa64478fc0a64a8a8701b98d3f4fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Environment.SoundZone
+  zoneCollider: {fileID: 213719657}
+  soundSource: {fileID: 2062814478}
+  baseAmbientPower: 30
+  currentAmbientPower: 30
+--- !u!61 &213719657
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213719654}
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
@@ -394,29 +443,54 @@ CircleCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Radius: 0.5
---- !u!114 &193956966
-MonoBehaviour:
+  m_Offset: {x: 2.3231812, y: 3.521071}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0, y: 0}
+    oldSize: {x: 0, y: 0}
+    newSize: {x: 0, y: 0}
+    adaptiveTilingThreshold: 0
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 20.456642, y: 8.768136}
+  m_EdgeRadius: 0
+--- !u!1 &233918931
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 193956956}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f13443e9c990a40b3a82c62215315d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyBrain
-  movement: {fileID: 193956962}
-  patrol: {fileID: 193956963}
-  loseSightDelay: 1
-  targetRefreshDistance: 0.15
-  investigateDuration: 2
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 233918932}
+  m_Layer: 0
+  m_Name: Environment
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &233918932
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233918931}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 26.06879, y: 2.62769, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 213719655}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &424418744
 GameObject:
   m_ObjectHideFlags: 0
@@ -776,6 +850,51 @@ Transform:
   m_Children: []
   m_Father: {fileID: 193956960}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &930582269
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 930582271}
+  - component: {fileID: 930582270}
+  m_Layer: 0
+  m_Name: SoundZoneTest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &930582270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930582269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94a84d46b58f2024783783b902c4eb70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Environment.SoundZoneTest
+  soundZone: {fileID: 213719656}
+--- !u!4 &930582271
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930582269}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 46.46971, y: 3.80944, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &932759502
 GameObject:
   m_ObjectHideFlags: 0
@@ -909,6 +1028,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1147385880}
   - component: {fileID: 1147385881}
+  - component: {fileID: 1147385882}
   m_Layer: 0
   m_Name: DetectionRange
   m_TagString: Untagged
@@ -924,8 +1044,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1147385879}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.01, y: 0.47, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.010000229, y: 1.22, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -966,7 +1086,23 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 2.8387396
+  m_Radius: 6.5197616
+--- !u!114 &1147385882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147385879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8652eca840f7d14e989308b790e53ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyVision
+  brain: {fileID: 193956966}
+  visual: {fileID: 1252021296}
+  playerTag: Player
+  viewAngle: 120
 --- !u!1 &1180252122
 GameObject:
   m_ObjectHideFlags: 0
@@ -46790,6 +46926,37 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &2062814477
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2062814478}
+  m_Layer: 0
+  m_Name: SoundSource
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2062814478
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2062814477}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 213719655}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -46806,3 +46973,5 @@ SceneRoots:
   - {fileID: 1415967570}
   - {fileID: 429854540}
   - {fileID: 1012496060}
+  - {fileID: 233918932}
+  - {fileID: 930582271}

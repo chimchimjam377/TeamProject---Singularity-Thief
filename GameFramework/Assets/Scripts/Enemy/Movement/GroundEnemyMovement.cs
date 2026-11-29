@@ -24,6 +24,10 @@ namespace GameFramework.Enemy
         private float targetX;
         private bool hasDestination;
 
+        private bool animationLocked;
+
+        public float FacingDirection { get; private set; } = 1f;
+
         public bool IsGrounded { get; private set; }
         public bool HasDestination => hasDestination;
 
@@ -93,6 +97,23 @@ namespace GameFramework.Enemy
             hasDestination = false;
         }
 
+        // 특정 방향을 바라보게 만들기
+        public void FaceTowards(Vector2 targetPosition)
+        {
+            float direction = targetPosition.x - rb.position.x;
+
+            if (Mathf.Abs(direction) > 0.001f)
+            {
+                UpdateFacing(Mathf.Sign(direction));
+            }
+        }
+
+        // 외부에서 애니메이션 제어권을 가져가거나 반환
+        public void SetAnimationLocked(bool locked)
+        {
+            animationLocked = locked;
+        }
+
         // 수평 속도 변경
         private void SetHorizontalVelocity(float velocityX)
         {
@@ -121,9 +142,11 @@ namespace GameFramework.Enemy
             if (visual == null)
                 return;
 
+            FacingDirection = direction >= 0f ? 1f : -1f;
+
             Vector3 scale = visual.localScale;
 
-            scale.x = Mathf.Abs(scale.x) * direction;
+            scale.x = Mathf.Abs(scale.x) * FacingDirection;
 
             visual.localScale = scale;
         }
@@ -131,6 +154,9 @@ namespace GameFramework.Enemy
         // 애니메이션 제어
         private void UpdateAnimation()
         {
+            if (animationLocked)
+                return;
+
             if (animationController == null || !IsGrounded)
                 return;
 

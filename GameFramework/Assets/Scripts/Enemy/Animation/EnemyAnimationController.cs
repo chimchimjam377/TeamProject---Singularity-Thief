@@ -10,6 +10,8 @@ namespace GameFramework.Enemy
 
         [Header("Animation Settings")]
         [SerializeField] private float crossFadeDuration = 0.05f;
+        [SerializeField] private string deathAnimationName = "Dead";
+
 
         private string currentAnimation;
         private bool isDead;
@@ -74,14 +76,25 @@ namespace GameFramework.Enemy
 
         public void PlayDeath()
         {
-            if (isDead)
+            if (isDead || animator == null)
                 return;
 
+            int animationHash = Animator.StringToHash(deathAnimationName);
+
+            if (!animator.HasState(0, animationHash))
+            {
+                Debug.LogWarning(
+                    $"[{name}] 사망 애니메이션 상태를 찾을 수 없습니다: {deathAnimationName}"
+                );
+
+                return;
+            }
+
             isDead = true;
-            currentAnimation = "Dead";
+            currentAnimation = deathAnimationName;
 
             animator.CrossFadeInFixedTime(
-                Animator.StringToHash("Dead"),
+                animationHash,
                 crossFadeDuration
             );
         }

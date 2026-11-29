@@ -202,6 +202,8 @@ GameObject:
   - component: {fileID: 193956963}
   - component: {fileID: 193956966}
   - component: {fileID: 193956967}
+  - component: {fileID: 193956969}
+  - component: {fileID: 193956968}
   m_Layer: 0
   m_Name: GroundEnemy
   m_TagString: Untagged
@@ -306,6 +308,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyAnimationController
   animator: {fileID: 19055191}
   crossFadeDuration: 0.05
+  deathAnimationName: Dead
 --- !u!114 &193956962
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -366,6 +369,7 @@ MonoBehaviour:
   targetRefreshDistance: 0.15
   visualContactGrace: 0.3
   investigateDuration: 6
+  personality: {fileID: 0}
 --- !u!114 &193956967
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -394,6 +398,47 @@ MonoBehaviour:
   targetLayers:
     serializedVersion: 2
     m_Bits: 512
+--- !u!114 &193956968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 193956956}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f20f58aa1912e048a1ec3adb1253a21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyPersonality
+  data: {fileID: 0}
+  brain: {fileID: 193956966}
+  health: {fileID: 193956969}
+  combat: {fileID: 193956967}
+  movement: {fileID: 193956962}
+  enemyLayers:
+    serializedVersion: 2
+    m_Bits: 4096
+--- !u!114 &193956969
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 193956956}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bef1b6bbca2c55a4d9027a1e4c0254a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyHealth
+  maxHealth: 40
+  hitReactionDuration: 0.25
+  deathAnimationDuration: 1.2
+  destroyAfterDeathAnimation: 1
+  rb: {fileID: 193956957}
+  movement: {fileID: 193956962}
+  brain: {fileID: 193956966}
+  combat: {fileID: 193956967}
+  animationController: {fileID: 193956961}
 --- !u!1 &213719654
 GameObject:
   m_ObjectHideFlags: 0

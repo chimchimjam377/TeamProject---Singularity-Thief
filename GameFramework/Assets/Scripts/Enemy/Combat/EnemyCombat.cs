@@ -36,6 +36,8 @@ namespace GameFramework.Enemy
         private bool hasAppliedDamage;
         private bool hitboxActive;
 
+        private float damageMultiplier = 1f;
+
         private float nextAttackTime;
         private Coroutine attackCoroutine;
 
@@ -189,7 +191,7 @@ namespace GameFramework.Enemy
                 if (damageable == null)
                     continue;
 
-                damageable.TakeDamage(attackDamage, gameObject);
+                damageable.TakeDamage( Mathf.Max(1, Mathf.RoundToInt(attackDamage * damageMultiplier)), gameObject);
 
                 hasAppliedDamage = true;
 
@@ -261,5 +263,34 @@ namespace GameFramework.Enemy
                 hitboxStartDelay + hitboxActiveDuration
             );
         }
+
+        public void CancelAttack(bool unlockMovement = true)
+        {
+            if (attackCoroutine != null)
+            {
+                StopCoroutine(attackCoroutine);
+                attackCoroutine = null;
+            }
+
+            isAttacking = false;
+            hitboxActive = false;
+
+            if (unlockMovement)
+            {
+                movement?.SetAnimationLocked(false);
+            }
+        }
+
+        public void SetDamageMultiplier(float multiplier)
+        {
+            damageMultiplier = Mathf.Max(0f, multiplier);
+        }
+
+
     }
+
 }
+
+
+    
+

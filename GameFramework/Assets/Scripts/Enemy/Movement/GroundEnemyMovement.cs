@@ -14,7 +14,12 @@ namespace GameFramework.Enemy
 
         [Header("Movement Settings")]
         [SerializeField] private float moveSpeed = 2.5f;
+        private float personalitySpeedMultiplier = 1f;
+        private float temporarySpeedMultiplier = 1f;
+
         [SerializeField] private float stoppingDistance = 0.08f;
+
+
 
         [Header("Ground Check")]
         [SerializeField] private LayerMask groundLayer;
@@ -73,7 +78,11 @@ namespace GameFramework.Enemy
             float direction = Mathf.Sign(distanceX);
 
             // 이동
-            SetHorizontalVelocity(direction * moveSpeed);
+            SetHorizontalVelocity(
+            direction *
+            moveSpeed *
+            personalitySpeedMultiplier *
+            temporarySpeedMultiplier);
 
             // 바라보는 방향 변경
             UpdateFacing(direction);
@@ -183,5 +192,16 @@ namespace GameFramework.Enemy
                 groundCheckRadius
             );
         }
+
+        public void SetPersonalitySpeedMultiplier(float multiplier)
+        {
+            personalitySpeedMultiplier = Mathf.Max(0.1f, multiplier);
+        }
+
+        public void SetTemporarySpeedMultiplier(float multiplier)
+        {
+            temporarySpeedMultiplier = Mathf.Max(0.1f, multiplier);
+        }
+
     }
 }

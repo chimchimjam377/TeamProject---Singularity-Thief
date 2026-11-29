@@ -7,7 +7,10 @@ namespace GameFramework.Enemy
         Patrol,
         Chase,
         Attack,
-        Investigate
+        Investigate,
+        Hit,
+        Flee,
+        Dead
     }
 
     [RequireComponent(typeof(GroundEnemyMovement))]
@@ -27,6 +30,29 @@ namespace GameFramework.Enemy
 
         [Header("Investigation Settings")]
         [SerializeField] private float investigateDuration = 3f;
+
+
+        [Header("Personality")]
+        [SerializeField] private EnemyPersonality personality;
+
+        private EnemyBrainState stateBeforeHit;
+
+        private float chaseMemoryMultiplier = 1f;
+
+
+        private float fleeEndTime;
+        private float fleeDistance;
+        private float fleeSpeedMultiplier;
+        private Transform fleeTarget;
+
+        public Transform CurrentTarget => currentTarget;
+
+        // 성격 배율을 반영한 실제 추적 기억 시간
+        private float GetEffectiveMemory()
+        {
+            return chaseMemoryDuration * chaseMemoryMultiplier;
+        }
+
 
         public EnemyBrainState CurrentState { get; private set; }
             = EnemyBrainState.Patrol;
@@ -53,6 +79,9 @@ namespace GameFramework.Enemy
 
             if (combat == null)
                 combat = GetComponent<EnemyCombat>();
+            if (personality == null)
+                personality = GetComponent<EnemyPersonality>();
+
         }
 
         private void Update()
@@ -73,6 +102,17 @@ namespace GameFramework.Enemy
                 case EnemyBrainState.Investigate:
                     UpdateInvestigate();
                     break;
+
+                case EnemyBrainState.Hit:
+                    break;
+
+                case EnemyBrainState.Flee:
+                    UpdateFlee();
+                    break;
+
+                case EnemyBrainState.Dead:
+                    break;
+
             }
         }
 
@@ -91,6 +131,8 @@ namespace GameFramework.Enemy
 
                 hasCommandedPosition = false;
 
+                personality?.OnPlayerSpotted(target);
+
                 Debug.Log($"{name} : 플레이어 발견!");
             }
 
@@ -101,7 +143,10 @@ namespace GameFramework.Enemy
             lastSeenTime = Time.time;
 
             // 공격 중에는 이동 명령을 다시 내리지 않는다.
-            if (CurrentState != EnemyBrainState.Attack)
+            if (CurrentState != EnemyBrainState.Attack &&
+             CurrentState != EnemyBrainState.Hit &&
+             CurrentState != EnemyBrainState.Flee &&
+             CurrentState != EnemyBrainState.Dead)
             {
                 CommandMoveTo(LastKnownPosition);
             }
@@ -110,8 +155,10 @@ namespace GameFramework.Enemy
         // 추적
         private void UpdateChase()
         {
+            float effectiveMemory = GetEffectiveMemory();
+
             // 추적 기억 시간이 끝나면 수색 시작
-            if (Time.time - lastSeenTime >= chaseMemoryDuration)
+            if (Time.time - lastSeenTime >= effectiveMemory)
             {
                 StartInvestigation();
                 return;
@@ -121,7 +168,7 @@ namespace GameFramework.Enemy
                 currentTarget != null &&
                 Time.time - lastSeenTime <= visualContactGrace;
 
-            // 플레이어를 현재 시야에서 확인하고 공격 거리라면
+            // 플레이어를 발견했고 공격 거리라면 공격
             if (hasRecentVisualContact &&
                 combat != null &&
                 combat.IsTargetInAttackRange(currentTarget))
@@ -138,7 +185,7 @@ namespace GameFramework.Enemy
                 return;
             }
 
-            // 마지막으로 발견한 위치를 향해 추적
+            // 마지막으로 기억한 위치를 향해 추적
             CommandMoveTo(LastKnownPosition);
         }
 
@@ -163,12 +210,16 @@ namespace GameFramework.Enemy
             if (CurrentState != EnemyBrainState.Attack)
                 return;
 
-            if (Time.time - lastSeenTime >= chaseMemoryDuration)
+            float effectiveMemory = GetEffectiveMemory();
+
+            // 추적 기억 시간이 끝났다면 수색 시작
+            if (Time.time - lastSeenTime >= effectiveMemory)
             {
                 StartInvestigation();
                 return;
             }
 
+            // 아직 추적할 시간이 남았다면 추적 복귀
             CurrentState = EnemyBrainState.Chase;
 
             hasCommandedPosition = false;
@@ -233,5 +284,236 @@ namespace GameFramework.Enemy
 
             Debug.Log($"{name} : 순찰 복귀");
         }
+
+
+        // 플레이어에게 공격받았을 때
+        public void NotifyDamaged(GameObject attacker)
+        {
+            if (CurrentState == EnemyBrainState.Dead)
+                return;
+
+            if (CurrentState != EnemyBrainState.Hit)
+            {
+                stateBeforeHit = CurrentState;
+
+                if (stateBeforeHit == EnemyBrainState.Attack)
+                    stateBeforeHit = EnemyBrainState.Chase;
+            }
+
+            if (attacker != null)
+            {
+                Transform attackerRoot = attacker.transform.root;
+
+                currentTarget = attackerRoot;
+                LastKnownPosition = attackerRoot.position;
+                lastSeenTime = Time.time;
+
+                // 공격자를 발견했으므로 추적할 수 있도록 전환
+                if (stateBeforeHit == EnemyBrainState.Patrol ||
+                    stateBeforeHit == EnemyBrainState.Investigate)
+                {
+                    stateBeforeHit = EnemyBrainState.Chase;
+                }
+            }
+
+            CurrentState = EnemyBrainState.Hit;
+
+            movement.Stop();
+            movement.SetAnimationLocked(true);
+
+            hasCommandedPosition = false;
+        }
+
+
+        // 피격 경직 종료
+        public void NotifyHitFinished()
+        {
+            if (CurrentState != EnemyBrainState.Hit)
+                return;
+
+            movement.SetAnimationLocked(false);
+
+            if (stateBeforeHit == EnemyBrainState.Patrol &&
+                currentTarget == null)
+            {
+                CurrentState = EnemyBrainState.Patrol;
+                patrol?.ResumePatrol();
+                return;
+            }
+
+            if (stateBeforeHit == EnemyBrainState.Investigate &&
+                currentTarget == null)
+            {
+                CurrentState = EnemyBrainState.Investigate;
+                hasCommandedPosition = false;
+                movement.MoveTo(LastKnownPosition);
+                return;
+            }
+
+            if (stateBeforeHit == EnemyBrainState.Flee)
+            {
+                CurrentState = EnemyBrainState.Flee;
+                movement.SetTemporarySpeedMultiplier(fleeSpeedMultiplier);
+                return;
+            }
+
+            CurrentState = EnemyBrainState.Chase;
+
+            hasCommandedPosition = false;
+
+            CommandMoveTo(LastKnownPosition);
+        }
+
+
+        // 사망
+        public void NotifyDeath()
+        {
+            CurrentState = EnemyBrainState.Dead;
+
+            currentTarget = null;
+
+            movement.Stop();
+            movement.SetAnimationLocked(true);
+
+            patrol?.PausePatrol();
+        }
+
+
+        // 동료에게 경보를 받았을 때
+        public bool ReceiveAllyAlert(Transform target)
+        {
+            if (target == null)
+                return false;
+
+            if (CurrentState == EnemyBrainState.Dead ||
+                CurrentState == EnemyBrainState.Flee ||
+                CurrentState == EnemyBrainState.Hit)
+            {
+                return false;
+            }
+
+            if (CurrentState != EnemyBrainState.Patrol &&
+                CurrentState != EnemyBrainState.Investigate)
+            {
+                return false;
+            }
+
+            patrol?.PausePatrol();
+
+            CurrentState = EnemyBrainState.Chase;
+
+            currentTarget = target;
+            LastKnownPosition = target.position;
+            lastSeenTime = Time.time;
+
+            hasCommandedPosition = false;
+
+            CommandMoveTo(LastKnownPosition);
+
+            Debug.Log($"{name} : 동료의 경보를 받고 추적 시작!");
+
+            return true;
+        }
+
+
+        // 광전사 추적 기억 배율
+        public void SetChaseMemoryMultiplier(float multiplier)
+        {
+            chaseMemoryMultiplier = Mathf.Max(1f, multiplier);
+        }
+
+
+        // 도주 시작
+        public void StartFlee(
+            Transform threat,
+            float distance,
+            float duration,
+            float speedMultiplier)
+        {
+            if (CurrentState == EnemyBrainState.Dead ||
+                CurrentState == EnemyBrainState.Flee ||
+                CurrentState == EnemyBrainState.Hit)
+            {
+                return;
+            }
+
+            patrol?.PausePatrol();
+
+            currentTarget = threat;
+            fleeTarget = threat;
+
+            fleeDistance = distance;
+            fleeSpeedMultiplier = speedMultiplier;
+
+            fleeEndTime = Time.time + duration;
+
+            CurrentState = EnemyBrainState.Flee;
+
+            movement.SetAnimationLocked(false);
+            movement.SetTemporarySpeedMultiplier(speedMultiplier);
+
+            MoveAwayFromThreat();
+
+            Debug.Log($"{name} : 도주 시작!");
+        }
+
+
+        // 위협으로부터 멀어지는 이동
+        private void MoveAwayFromThreat()
+        {
+            float direction;
+
+            if (fleeTarget != null)
+            {
+                float difference =
+                    transform.position.x - fleeTarget.position.x;
+
+                direction = Mathf.Abs(difference) > 0.05f
+                    ? Mathf.Sign(difference)
+                    : -movement.FacingDirection;
+            }
+            else
+            {
+                direction = -movement.FacingDirection;
+            }
+
+            Vector2 destination = transform.position;
+
+            destination.x += direction * fleeDistance;
+
+            movement.MoveTo(destination);
+        }
+
+
+        // 도주 진행
+        private void UpdateFlee()
+        {
+            if (Time.time >= fleeEndTime)
+            {
+                movement.Stop();
+                movement.SetTemporarySpeedMultiplier(1f);
+
+                CurrentState = EnemyBrainState.Patrol;
+
+                currentTarget = null;
+                fleeTarget = null;
+
+                hasCommandedPosition = false;
+
+                patrol?.ResumePatrol();
+
+                Debug.Log($"{name} : 도주 종료, 순찰 복귀");
+
+                return;
+            }
+
+            // 현재 목적지에 도착하면 더 멀리 이동
+            if (!movement.HasDestination)
+            {
+                MoveAwayFromThreat();
+            }
+        }
+
+        
     }
 }

@@ -15,7 +15,7 @@ MonoBehaviour:
   alarmTrait: 1
   cowardTrait: 0
   berserkerTrait: 0
-  alertRadius: 100
+  alertRadius: 70
   alliesToAlert: 2
   fleeHealthRatio: 0.5
   fleeDistance: 4

@@ -67,6 +67,13 @@ public class BossController : MonoBehaviour
     [SerializeField] private float sweepWindbackAngle = 55f, sweepFollowThroughAngle = 78f;
     [SerializeField] private float sweepPoseHold = 0.22f;
     [SerializeField] private float sweepMaxLowering = 3.5f, sweepBodyClearance = 1f;
+    [Header("Normal attack movement limits (not laser)")]
+    [SerializeField, Min(0f)] private float normalAttackMaxHorizontalTravel = 3f;
+    [SerializeField, Min(0f)] private float normalAttackMaxRise = 1.5f;
+    [SerializeField, Min(0f)] private float normalAttackMaxDrop = 2f;
+    [SerializeField, Min(0f)] private float normalAttackCameraMargin = 0.3f;
+    [SerializeField] private bool logAttackPatterns = true;
+    private Vector2 initialVisualMin, initialVisualMax;
     private BossMechaArmRig leftRig, rightRig;
     private float leftAngle, rightAngle;
     private Vector3 phase2Home;
@@ -104,6 +111,9 @@ public class BossController : MonoBehaviour
         // Calibrate before any attack changes the neutral pose.
         if (leftRig && leftArm) leftRig.TryGetPose(leftArm.position, out _, out _, out _);
         if (rightRig && rightArm) rightRig.TryGetPose(rightArm.position, out _, out _, out _);
+        CacheNormalAttackBounds();
+        if ((leftArm && leftArm.parent != transform) || (rightArm && rightArm.parent != transform))
+            Debug.LogWarning("Boss: Left Arm and Right Arm must reference the empty direct children of Boss, not the hand sprites.", this);
         SetActive(phase2Platforms, false);
         SetActive(laserWarning, false);
         SetActive(laserBlast, false);
@@ -392,9 +402,9 @@ public class BossController : MonoBehaviour
                 {
                     case 0: yield return BombVolley(); break;
                     case 1: yield return HomingVolley(); break;
-                    case 2: yield return Slam(leftArm); break;
-                    case 3: yield return Sweep(); break;
-                    case 4: yield return Grab(leftArm); break;
+                    case 2: if (logAttackPatterns) Debug.Log("Boss attack: Slam", this); yield return Slam(leftArm); break;
+                    case 3: if (logAttackPatterns) Debug.Log("Boss attack: Sweep", this); yield return Sweep(); break;
+                    case 4: if (logAttackPatterns) Debug.Log("Boss attack: Grab", this); yield return Grab(leftArm); break;
                 }
             }
             yield return new WaitForSeconds(attackInterval);
@@ -570,7 +580,7 @@ public class BossController : MonoBehaviour
         float neutralLowest = shoulder.y + Mathf.Min(0f, Mathf.Min(elbow.y, wrist.y));
         float lowPose = Mathf.Max(bodyHome.y - Mathf.Max(0f, sweepMaxLowering), sweepWorldY - neutralLowest, sweepWorldY + Mathf.Max(0f, sweepBodyClearance));
         float y = Mathf.Max(lowPose, sweepWorldY - lowest);
-        return new Vector3(bodyHome.x + xOffset, y, bodyHome.z);
+        return ClampNormalAttackPosition(new Vector3(bodyHome.x + xOffset, y, bodyHome.z));
     }
 
     private bool SweepHits(Vector2 p, Vector2 ps, Vector2 pe, Vector2 pw, Vector2 ns, Vector2 ne, Vector2 nw)
@@ -631,6 +641,7 @@ public class BossController : MonoBehaviour
     private IEnumerator MoveBody(Vector3 target, float duration, float endLeft = 0f,
         float endRight = 0f, bool acceleratingStrike = false)
     {
+        target = ClampNormalAttackPosition(target);
         Vector3 start = transform.position;
         float startLeft = leftAngle, startRight = rightAngle;
         duration = Mathf.Max(0.01f, duration);
@@ -647,6 +658,43 @@ public class BossController : MonoBehaviour
             transform.position = target;
             SetArmAngles(endLeft, endRight);
         }
+    }
+
+    // Cache the starting visible size, in world units relative to the Boss root.
+    // These limits are intentionally not used by the arena laser or phase transition.
+    private void CacheNormalAttackBounds()
+    {
+        initialVisualMin = initialVisualMax = Vector2.zero;
+        foreach (var sr in GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (!sr.enabled || !sr.sprite) continue;
+            initialVisualMin = Vector2.Min(initialVisualMin, (Vector2)(sr.bounds.min - bodyHome));
+            initialVisualMax = Vector2.Max(initialVisualMax, (Vector2)(sr.bounds.max - bodyHome));
+        }
+    }
+
+    private Vector3 ClampNormalAttackPosition(Vector3 target)
+    {
+        float minX = bodyHome.x - Mathf.Max(0f, normalAttackMaxHorizontalTravel);
+        float maxX = bodyHome.x + Mathf.Max(0f, normalAttackMaxHorizontalTravel);
+        float minY = bodyHome.y - Mathf.Max(0f, normalAttackMaxDrop);
+        float maxY = bodyHome.y + Mathf.Max(0f, normalAttackMaxRise);
+        if (arenaCamera && arenaCamera.orthographic)
+        {
+            float halfHeight = arenaCamera.orthographicSize;
+            float halfWidth = halfHeight * arenaCamera.aspect;
+            Vector3 cameraPos = arenaCamera.transform.position;
+            float margin = Mathf.Max(0f, normalAttackCameraMargin);
+            // Keep the initial silhouette within the view whenever possible.
+            // Include the home position so a tightly framed boss never snaps on return.
+            minX = Mathf.Max(minX, Mathf.Min(bodyHome.x, cameraPos.x - halfWidth + margin - initialVisualMin.x));
+            maxX = Mathf.Min(maxX, Mathf.Max(bodyHome.x, cameraPos.x + halfWidth - margin - initialVisualMax.x));
+            maxY = Mathf.Min(maxY, Mathf.Max(bodyHome.y, cameraPos.y + halfHeight - margin - initialVisualMax.y));
+        }
+        target.x = Mathf.Clamp(target.x, minX, maxX);
+        target.y = Mathf.Clamp(target.y, minY, maxY);
+        target.z = bodyHome.z;
+        return target;
     }
 
     private void UpdateHover()

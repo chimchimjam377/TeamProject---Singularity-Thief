@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace GameFramework.Enemy
@@ -16,20 +17,27 @@ namespace GameFramework.Enemy
         [SerializeField] private float attackRangeY = 0.55f;
         [SerializeField] private float attackCooldown = 1.0f;
 
-        [Header("Attack Hitbox")]
+        [Header("Hitbox Settings")]
+        [Tooltip("공격 시작 후 히트박스가 활성화되기까지 걸리는 시간")]
+        [SerializeField] private float hitboxStartDelay = 0.2f;
+
+        [Tooltip("히트박스가 활성화되어 있는 시간")]
+        [SerializeField] private float hitboxActiveDuration = 0.15f;
+
+        [Tooltip("공격 시작부터 다음 행동이 가능해질 때까지의 시간")]
+        [SerializeField] private float attackLockDuration = 0.7f;
+
+        [Header("Hitbox Shape")]
         [SerializeField] private Vector2 hitboxSize = new Vector2(0.9f, 0.75f);
         [SerializeField] private Vector2 hitboxOffset = new Vector2(0.55f, 0.05f);
         [SerializeField] private LayerMask targetLayers;
 
-        [Header("Animation Safety")]
-        [Tooltip("공격 종료 이벤트가 누락되었을 때 자동으로 공격을 끝내는 시간")]
-        [SerializeField] private float attackAnimationFailsafe = 2f;
-
         private bool isAttacking;
         private bool hasAppliedDamage;
+        private bool hitboxActive;
 
         private float nextAttackTime;
-        private float attackStartedTime;
+        private Coroutine attackCoroutine;
 
         private void Awake()
         {
@@ -43,17 +51,21 @@ namespace GameFramework.Enemy
                 animationController = GetComponent<EnemyAnimationController>();
         }
 
-        private void Update()
+        private void OnDisable()
         {
-            // 애니메이션 이벤트가 누락되는 상황에 대비
-            if (isAttacking &&
-                Time.time >= attackStartedTime + attackAnimationFailsafe)
+            if (attackCoroutine != null)
             {
-                FinishAttack();
+                StopCoroutine(attackCoroutine);
+                attackCoroutine = null;
             }
+
+            isAttacking = false;
+            hitboxActive = false;
+
+            movement?.SetAnimationLocked(false);
         }
 
-        // 공격 가능 거리인지 확인
+        // 공격 가능 거리 확인
         public bool IsTargetInAttackRange(Transform target)
         {
             if (target == null)
@@ -66,7 +78,7 @@ namespace GameFramework.Enemy
                    distanceY <= attackRangeY;
         }
 
-        // 공격 시작 시도
+        // 공격 시작
         public bool TryStartAttack(Transform target)
         {
             if (target == null || isAttacking)
@@ -83,44 +95,77 @@ namespace GameFramework.Enemy
 
             isAttacking = true;
             hasAppliedDamage = false;
+            hitboxActive = false;
 
-            attackStartedTime = Time.time;
             nextAttackTime = Time.time + attackCooldown;
 
-            // 이동 중단
             movement?.Stop();
-
-            // 플레이어 방향 바라보기
             movement?.FaceTowards(target.position);
-
-            // 이동 애니메이션 제어 잠금
             movement?.SetAnimationLocked(true);
 
-            // 공격 애니메이션
             animationController.PlayAttack();
 
-            Debug.Log($"{name} : 공격 시작!");
+            // 공격 타이밍 관리 시작
+            attackCoroutine = StartCoroutine(AttackRoutine());
 
             return true;
         }
 
-        // Animation Event에서 호출
-        public void ApplyAttackHit()
+        // 공격 시간 관리
+        private IEnumerator AttackRoutine()
         {
-            if (!isAttacking || hasAppliedDamage)
+            // 공격 시작 후 대기
+            yield return new WaitForSeconds(hitboxStartDelay);
+
+            // 히트박스 활성화
+            hitboxActive = true;
+
+            Debug.Log($"{name} : 히트박스 활성화");
+
+            float elapsed = 0f;
+
+            // 설정된 시간 동안 히트박스 유지
+            while (elapsed < hitboxActiveDuration)
+            {
+                ApplyAttackHit();
+
+                yield return new WaitForFixedUpdate();
+
+                elapsed += Time.fixedDeltaTime;
+            }
+
+            // 히트박스 비활성화
+            hitboxActive = false;
+
+            Debug.Log($"{name} : 히트박스 비활성화");
+
+            // 공격 애니메이션이 끝날 때까지 이동 및 행동 잠금
+            float remainingTime =
+                attackLockDuration -
+                hitboxStartDelay -
+                hitboxActiveDuration;
+
+            if (remainingTime > 0f)
+            {
+                yield return new WaitForSeconds(remainingTime);
+            }
+
+            FinishAttack();
+        }
+
+        // 실제 공격 판정
+        private void ApplyAttackHit()
+        {
+            if (!hitboxActive || hasAppliedDamage)
                 return;
 
             if (attackPoint == null)
-            {
-                Debug.LogWarning("AttackPoint가 연결되지 않았습니다.", this);
                 return;
-            }
 
             float facing = movement != null
                 ? movement.FacingDirection
                 : 1f;
 
-            // 바라보는 방향에 따라 공격 판정 위치 변경
             Vector2 center = (Vector2)attackPoint.position +
                 new Vector2(
                     hitboxOffset.x * facing,
@@ -148,15 +193,13 @@ namespace GameFramework.Enemy
 
                 hasAppliedDamage = true;
 
-                Debug.Log($"{name} : 플레이어에게 {attackDamage} 피해!");
+                Debug.Log($"{name} : {attackDamage} 피해 적용!");
 
-                return;
+                break;
             }
-
-            Debug.Log($"{name} : 공격 빗나감!");
         }
 
-        // 콜라이더의 부모까지 올라가며 IDamageable 검색
+        // 부모 오브젝트까지 올라가며 IDamageable 검색
         private IDamageable FindDamageable(Collider2D target)
         {
             MonoBehaviour[] components =
@@ -171,24 +214,21 @@ namespace GameFramework.Enemy
             return null;
         }
 
-        // Animation Event에서 호출
-        public void OnAttackAnimationFinished()
-        {
-            FinishAttack();
-        }
-
+        // 공격 종료
         private void FinishAttack()
         {
             if (!isAttacking)
                 return;
 
             isAttacking = false;
+            hitboxActive = false;
+            attackCoroutine = null;
 
             movement?.SetAnimationLocked(false);
 
-            Debug.Log($"{name} : 공격 종료");
-
             brain?.NotifyAttackFinished();
+
+            Debug.Log($"{name} : 공격 종료");
         }
 
         private void OnDrawGizmosSelected()
@@ -206,9 +246,20 @@ namespace GameFramework.Enemy
                     hitboxOffset.y
                 );
 
-            Gizmos.color = Color.red;
+            Gizmos.color = hitboxActive ? Color.red : Color.yellow;
 
             Gizmos.DrawWireCube(center, hitboxSize);
+        }
+
+        private void OnValidate()
+        {
+            hitboxStartDelay = Mathf.Max(0f, hitboxStartDelay);
+            hitboxActiveDuration = Mathf.Max(0.01f, hitboxActiveDuration);
+
+            attackLockDuration = Mathf.Max(
+                attackLockDuration,
+                hitboxStartDelay + hitboxActiveDuration
+            );
         }
     }
 }

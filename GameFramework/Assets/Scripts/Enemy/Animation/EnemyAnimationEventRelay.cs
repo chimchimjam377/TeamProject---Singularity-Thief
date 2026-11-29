@@ -20,16 +20,6 @@ namespace GameFramework.Enemy
             }
         }
 
-        // 공격이 적중하는 프레임
-        public void AttackHit()
-        {
-            combat?.ApplyAttackHit();
-        }
-
-        // 공격 애니메이션이 끝나는 프레임
-        public void AttackFinished()
-        {
-            combat?.OnAttackAnimationFinished();
-        }
+       
     }
 }

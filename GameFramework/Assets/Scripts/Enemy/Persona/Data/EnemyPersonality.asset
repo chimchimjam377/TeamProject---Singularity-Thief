@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cd6fc5da42a56c4a9365347d855f3e5, type: 3}
   m_Name: EnemyPersonality
   m_EditorClassIdentifier: Assembly-CSharp::GameFramework.Enemy.EnemyPersonalityData
-  alarmTrait: 0
+  alarmTrait: 1
   cowardTrait: 0
   berserkerTrait: 0
-  alertRadius: 8
+  alertRadius: 100
   alliesToAlert: 2
   fleeHealthRatio: 0.5
   fleeDistance: 4
-  fleeDuration: 3
-  fleeSpeedMultiplier: 1.4
+  fleeDuration: 10
+  fleeSpeedMultiplier: 4
   berserkerSpeedMultiplier: 1.15
   berserkerDamageMultiplier: 1.3
   berserkerChaseMemoryMultiplier: 2

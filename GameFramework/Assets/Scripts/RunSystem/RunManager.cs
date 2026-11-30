@@ -141,11 +141,13 @@ public class RunManager : MonoBehaviour
         runCurrency = startingCurrency;
         OnCurrencyChanged?.Invoke(runCurrency);
 
-        EquipmentManager.Instance?.ResetEquipment();
-        PlayerStats.Instance?.ResetStats();
 
         // 장비 초기화
         EquipmentManager.Instance?.ResetEquipment();
+        PlayerStats.Instance?.ResetStats();
+
+       
+        
 
         IsRunActive = true;
 
@@ -302,6 +304,7 @@ public class RunManager : MonoBehaviour
     {
         IsRunActive = false;
 
+        runStats.Reset();
         ResetCurrency();
 
         EquipmentManager.Instance?.ResetEquipment();
@@ -316,9 +319,6 @@ public class RunManager : MonoBehaviour
             : runClearSceneName;
 
         LoadScene(destination);
-
-        EquipmentManager.Instance?.ResetEquipment();
-
     }
 
     // =========================================
@@ -332,7 +332,7 @@ public class RunManager : MonoBehaviour
             return;
 
         ResetCurrency();
-
+        // 장비 초기화
         EquipmentManager.Instance?.ResetEquipment();
         PlayerStats.Instance?.ResetStats();
 
@@ -341,8 +341,7 @@ public class RunManager : MonoBehaviour
 
         runStats.Reset();
 
-        // 장비 초기화
-        EquipmentManager.Instance?.ResetEquipment();
+        
 
         IsRunActive = false;
 

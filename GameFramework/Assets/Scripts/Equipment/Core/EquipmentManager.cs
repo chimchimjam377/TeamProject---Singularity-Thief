@@ -2,6 +2,22 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+
+[System.Serializable]
+public class EquipmentRunSnapshot
+{
+    public int health;
+    public float stamina;
+
+    public float criticalChance;
+    public float criticalDamage;
+
+    public float slashDamage;
+    public float pierceDamage;
+    public float bluntDamage;
+}
+
+
 [Serializable]
 public class EquippedEquipmentEntry
 {
@@ -22,6 +38,13 @@ public class EquipmentManager : MonoBehaviour
     [Header("개발 테스트")]
     [SerializeField]
     private EquipmentData debugEquipment;
+
+    [Header("Current Run Equipment Bonuses")]
+    [SerializeField]
+    private EquipmentRunSnapshot currentRunBonus
+    = new EquipmentRunSnapshot();
+
+    public EquipmentRunSnapshot CurrentRunBonus => currentRunBonus;
 
     private PlayerStats playerStats;
     private PlayerAbilityController abilityController;
@@ -223,6 +246,18 @@ public class EquipmentManager : MonoBehaviour
             slash += bonus.slashDamage;
             pierce += bonus.pierceDamage;
             blunt += bonus.bluntDamage;
+
+
+            // Inspector에서 현재 RUN 장비 보너스 확인
+            currentRunBonus.health = healthBonus;
+            currentRunBonus.stamina = staminaBonus;
+
+            currentRunBonus.criticalChance = critChance;
+            currentRunBonus.criticalDamage = critDamage;
+
+            currentRunBonus.slashDamage = slash;
+            currentRunBonus.pierceDamage = pierce;
+            currentRunBonus.bluntDamage = blunt;
 
             // 해금 기능 수집
             if (equipment.UnlockedAbilities == null)

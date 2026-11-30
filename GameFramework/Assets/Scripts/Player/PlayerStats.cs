@@ -359,18 +359,19 @@ public class PlayerStats : MonoBehaviour, IDamageable
     }
 
     // 공격 유형별 피해 증가율 반환
+    // 공격 유형별 피해 증가율 반환
     public float GetAttackTypeDamageBonus(AttackType type)
     {
         switch (type)
         {
             case AttackType.Slash:
-                return slashDamageBonus;
+                return SlashDamageBonus;
 
             case AttackType.Pierce:
-                return pierceDamageBonus;
+                return PierceDamageBonus;
 
             case AttackType.Blunt:
-                return bluntDamageBonus;
+                return BluntDamageBonus;
 
             default:
                 return 0f;

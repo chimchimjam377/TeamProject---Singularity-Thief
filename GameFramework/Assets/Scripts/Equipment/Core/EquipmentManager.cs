@@ -249,6 +249,16 @@ public class EquipmentManager : MonoBehaviour
         abilityController.SetUnlockedAbilities(
             unlockedAbilities
         );
+
+
+        Debug.Log(
+        $"[장비 적용 확인]\n" +
+        $"베기 피해: {playerStats.SlashDamageBonus}\n" +
+        $"찌르기 피해: {playerStats.PierceDamageBonus}\n" +
+        $"타격 피해: {playerStats.BluntDamageBonus}\n" +
+        $"크리티컬 확률: {playerStats.CriticalChanceBonus}"
+            );
+
     }
 
     // =========================================
@@ -277,6 +287,18 @@ public class EquipmentManager : MonoBehaviour
     [ContextMenu("테스트/장비 장착")]
     private void DebugEquip()
     {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("Play Mode에서 실행해 주세요.");
+            return;
+        }
+
+        if (debugEquipment == null)
+        {
+            Debug.LogError("Debug Equipment가 연결되지 않았습니다.");
+            return;
+        }
+
         TryEquip(debugEquipment);
     }
 

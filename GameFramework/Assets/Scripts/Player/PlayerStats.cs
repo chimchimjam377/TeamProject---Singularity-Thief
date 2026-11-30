@@ -203,38 +203,47 @@ public class PlayerStats : MonoBehaviour, IDamageable
     public void ResetStats()
     {
         isDead = false;
-        gameObject.SetActive(true); // 사망 시 비활성화되었던 오브젝트 복구
+        gameObject.SetActive(true);
 
         currentLevel = baseLevel;
         maxHealth = baseMaxHealth;
         currentAttackBonus = baseAttackBonus;
 
-        currentHealth = MaxHealth;
-        currentStamina = MaxStamina;
-
         maxStamina = initialMaxStamina;
 
-        // 크리티컬 초기화
         criticalChanceBonus = initialCriticalChanceBonus;
         criticalDamageBonus = initialCriticalDamageBonus;
 
-        // 공격 유형 피해 보너스 초기화
         slashDamageBonus = initialSlashDamageBonus;
         pierceDamageBonus = initialPierceDamageBonus;
         bluntDamageBonus = initialBluntDamageBonus;
 
-        // 스태미나 회복 타이머 초기화
+        // 장비 보너스 초기화
+        equipHealthBonus = 0;
+        equipStaminaBonus = 0f;
+
+        equipCritChance = 0f;
+        equipCritDamage = 0f;
+
+        equipSlash = 0f;
+        equipPierce = 0f;
+        equipBlunt = 0f;
+
+        currentHealth = MaxHealth;
+        currentStamina = MaxStamina;
+
         staminaRecoveryTimer = 0f;
 
-
         NotifyStaminaChanged();
-
         if (playerState != null)
         {
             // Idle 등 기본 상태가 있다면 여기서 초기화 (예: PlayerStateType.Idle)
             // playerState.SetState(PlayerStateType.Idle); 
         }
+
     }
+        
+    
 
     // =========================================
     // Equipment

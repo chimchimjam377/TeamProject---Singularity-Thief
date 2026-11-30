@@ -1,6 +1,7 @@
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using System.Collections;
 
 public enum RunPhase
 {
@@ -17,6 +18,9 @@ public class RunManager : MonoBehaviour
 
     [Header("Scene Settings")]
     [SerializeField] private string hubSceneName = "Hub";
+
+    [SerializeField] private string titleSceneName = "Title";
+
     [SerializeField] private string runClearSceneName = "";
 
     [Header("Run Themes")]
@@ -24,6 +28,16 @@ public class RunManager : MonoBehaviour
 
     [Header("Run Stats")]
     [SerializeField] private RunStatModifiers runStats = new();
+
+    [Header("Run Currency")]
+    [SerializeField] private int startingCurrency = 300;
+
+    private int runCurrency;
+
+    public int RunCurrency => runCurrency;
+
+    public event Action<int> OnCurrencyChanged;
+
 
     // 현재 진행 정보
     public int CurrentThemeIndex { get; private set; } = -1;
@@ -123,6 +137,12 @@ public class RunManager : MonoBehaviour
         }
 
         runStats.Reset();
+
+        runCurrency = startingCurrency;
+        OnCurrencyChanged?.Invoke(runCurrency);
+
+        EquipmentManager.Instance?.ResetEquipment();
+        PlayerStats.Instance?.ResetStats();
 
         // 장비 초기화
         EquipmentManager.Instance?.ResetEquipment();
@@ -282,6 +302,11 @@ public class RunManager : MonoBehaviour
     {
         IsRunActive = false;
 
+        ResetCurrency();
+
+        EquipmentManager.Instance?.ResetEquipment();
+        PlayerStats.Instance?.ResetStats();
+
         CurrentPhase = RunPhase.Clear;
 
         Debug.Log("모든 테마 클리어! RUN CLEAR!");
@@ -305,6 +330,12 @@ public class RunManager : MonoBehaviour
     {
         if (!IsRunActive || isTransitioning)
             return;
+
+        ResetCurrency();
+
+        EquipmentManager.Instance?.ResetEquipment();
+        PlayerStats.Instance?.ResetStats();
+
 
         Debug.Log("RUN 실패!");
 
@@ -428,4 +459,78 @@ public class RunManager : MonoBehaviour
         );
     }
 
+
+    // 재화 추가
+    public void AddCurrency(int amount)
+    {
+        if (amount <= 0)
+            return;
+
+        runCurrency += amount;
+        OnCurrencyChanged?.Invoke(runCurrency);
+
+        Debug.Log($"재화 획득: +{amount} / 현재 재화: {runCurrency}");
+    }
+
+    // 재화 소비
+    public bool TrySpendCurrency(int amount)
+    {
+        if (!IsRunActive || amount < 0)
+            return false;
+
+        if (runCurrency < amount)
+        {
+            Debug.Log("재화가 부족합니다.");
+            return false;
+        }
+
+        runCurrency -= amount;
+        OnCurrencyChanged?.Invoke(runCurrency);
+
+        return true;
+    }
+
+    // 재화 초기화
+    private void ResetCurrency()
+    {
+        runCurrency = 0;
+        OnCurrencyChanged?.Invoke(runCurrency);
+    }
+
+    // 공통 런 종료 처리
+    private void ResetRunForExit()
+    {
+        runStats.Reset();
+        ResetCurrency();
+
+        EquipmentManager.Instance?.ResetEquipment();
+        PlayerStats.Instance?.ResetStats();
+
+        IsRunActive = false;
+
+        CurrentThemeIndex = -1;
+        CurrentStageNumber = 1;
+
+        CurrentPhase = RunPhase.Hub;
+    }
+
+    // Hub 이동
+    public void ReturnToHub()
+    {
+        if (isTransitioning)
+            return;
+
+        ResetRunForExit();
+        LoadScene(hubSceneName);
+    }
+
+    // Title 이동
+    public void ReturnToTitle()
+    {
+        if (isTransitioning)
+            return;
+
+        ResetRunForExit();
+        LoadScene(titleSceneName);
+    }
 }

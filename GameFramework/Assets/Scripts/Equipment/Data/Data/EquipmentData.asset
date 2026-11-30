@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1ed13ef18a664544b39f3ac2e157188, type: 3}
+  m_Name: EquipmentData
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
+  equipmentId: right_arm_test
+  equipmentName: "\uD14C\uC2A4\uD2B8 \uAC80\uB0A0"
+  description: "\uC544\uBB34\uB7F0 \uAE30\uB2A5\uC774 \uC5C6\uB2E4"
+  icon: {fileID: -3683384606263828128, guid: b19630a82d4e0d544b6cbc4fca34c4b8, type: 3}
+  slot: 3
+  price: 100
+  statBonus:
+    health: 1000
+    stamina: 1000
+    criticalChance: 0
+    criticalDamage: 0
+    slashDamage: 200
+    pierceDamage: 0
+    bluntDamage: 0
+  unlockedAbilities: 

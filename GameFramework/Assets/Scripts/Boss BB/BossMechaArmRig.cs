@@ -18,6 +18,13 @@ public class BossMechaArmRig : MonoBehaviour
     private float upperLength, foreLength, bendSign;
     private Vector2 upperOffset, foreOffset;
     private float upperAngleOffset, foreAngleOffset, handAngleOffset;
+    // Sagittal (forward/back) arm motion projected onto the 2D screen.
+    private Vector2 neutralUpper, neutralFore;
+    private Vector3 upperScale, foreScale;
+    private Quaternion neutralHandLocalRotation;
+    private bool depthSlam;
+    private float upperPitch, forePitch;
+    private Vector2 depthElbow, depthWrist;
 
     private void Awake()
     {
@@ -62,6 +69,11 @@ public class BossMechaArmRig : MonoBehaviour
         upperAngleOffset = Mathf.DeltaAngle(upperAngle, upperArm.transform.eulerAngles.z);
         foreAngleOffset = Mathf.DeltaAngle(foreAngle, forearm.transform.eulerAngles.z);
         handAngleOffset = Mathf.DeltaAngle(foreAngle, handTarget.eulerAngles.z);
+        neutralUpper = elbow - a;
+        neutralFore = wrist - elbow;
+        upperScale = upperArm.transform.localScale;
+        foreScale = forearm.transform.localScale;
+        neutralHandLocalRotation = handTarget.localRotation;
         calibrated = true;
         return true;
     }
@@ -76,7 +88,12 @@ public class BossMechaArmRig : MonoBehaviour
         forearm.enabled = visible;
         if (elbowVisual && elbowVisual.gameObject.activeSelf != visible)
             elbowVisual.gameObject.SetActive(visible);
-        if (!visible) return;
+        if (!visible) { ClearSlamDepthPose(); return; }
+        if (depthSlam)
+        {
+            RenderDepthSlam();
+            return;
+        }
         if (!TryGetPose(handTarget.position, out Vector2 a, out Vector2 elbow, out Vector2 wrist)) return;
         SetPose(upperArm, a, elbow, upperOffset, upperAngleOffset);
         SetPose(forearm, elbow, wrist, foreOffset, foreAngleOffset);
@@ -85,12 +102,74 @@ public class BossMechaArmRig : MonoBehaviour
             elbowVisual.position = new Vector3(elbow.x, elbow.y, elbowVisual.position.z);
     }
 
+    // Rotate the authored bones through depth around a horizontal axis.
+    // X is unchanged: the elbow never flips to the opposite side of the body.
+    // No actual physics Z movement, so 2D hit tests remain in the arena plane.
+    public bool SetSlamDepthPose(float upperDegrees, float foreDegrees)
+    {
+        if (!Ready || !Calibrate(handTarget.position)) return false;
+        depthSlam = true;
+        upperPitch = upperDegrees;
+        forePitch = foreDegrees;
+        CalculateDepthSlam();
+        return true;
+    }
+
+    private static Vector2 ProjectBone(Vector2 bone, float pitch)
+    {
+        return new Vector2(bone.x, bone.y * Mathf.Cos(pitch * Mathf.Deg2Rad));
+    }
+
+    private void CalculateDepthSlam()
+    {
+        Vector2 a = shoulderPivot.position;
+        depthElbow = a + ProjectBone(neutralUpper, upperPitch);
+        depthWrist = depthElbow + ProjectBone(neutralFore, forePitch);
+        handTarget.position = new Vector3(depthWrist.x, depthWrist.y, handTarget.position.z);
+    }
+
+    private void RenderDepthSlam()
+    {
+        CalculateDepthSlam();
+        Vector2 a = shoulderPivot.position;
+        SetProjectedPart(upperArm, a, depthElbow, upperOffset, upperAngleOffset, upperScale, upperLength);
+        SetProjectedPart(forearm, depthElbow, depthWrist, foreOffset, foreAngleOffset, foreScale, foreLength);
+        // Keep fist facing the viewer instead of spinning with the forearm.
+        handTarget.localRotation = neutralHandLocalRotation;
+        if (elbowVisual)
+            elbowVisual.position = new Vector3(depthElbow.x, depthElbow.y, elbowVisual.position.z);
+    }
+
+    private static void SetProjectedPart(SpriteRenderer part, Vector2 a, Vector2 b,
+        Vector2 offset, float angleOffset, Vector3 scale, float fullLength)
+    {
+        float ratio = Mathf.Clamp((b - a).magnitude / Mathf.Max(0.001f, fullLength), 0.06f, 1f);
+        // Authored upper/forearm artwork is longitudinally aligned with local Y.
+        part.transform.localScale = new Vector3(scale.x, scale.y * ratio, scale.z);
+        SetPose(part, a, b, offset * ratio, angleOffset);
+    }
+
+    public void ClearSlamDepthPose()
+    {
+        if (!depthSlam) return;
+        depthSlam = false;
+        if (upperArm) upperArm.transform.localScale = upperScale;
+        if (forearm) forearm.transform.localScale = foreScale;
+        if (handTarget) handTarget.localRotation = neutralHandLocalRotation;
+    }
+
     // Kept compatible with BossController's sweep hit detection.
     public bool TryGetPose(Vector2 requestedHand, out Vector2 a, out Vector2 elbow, out Vector2 wrist)
     {
         a = elbow = wrist = Vector2.zero;
         if (!Ready || !Calibrate(handTarget.position)) return false;
         a = shoulderPivot.position;
+        if (depthSlam)
+        {
+            elbow = a + ProjectBone(neutralUpper, upperPitch);
+            wrist = elbow + ProjectBone(neutralFore, forePitch);
+            return true;
+        }
         Vector2 d = requestedHand - a;
         if (d.sqrMagnitude < 0.00001f) return false;
         Vector2 dir = d.normalized;
@@ -102,6 +181,8 @@ public class BossMechaArmRig : MonoBehaviour
         elbow = a + dir * along + normal * height * bendSign;
         return true;
     }
+
+    private void OnDisable() { ClearSlamDepthPose(); }
 
     private static void SetPose(SpriteRenderer part, Vector2 a, Vector2 b, Vector2 offset, float angleOffset)
     {

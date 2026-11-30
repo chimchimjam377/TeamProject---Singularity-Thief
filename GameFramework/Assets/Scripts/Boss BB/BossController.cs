@@ -60,6 +60,28 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float slamRiseTime = 0.45f;
     [SerializeField, Min(0f)] private float slamPeakHold = 0.12f;
     [SerializeField, Min(0f)] private float slamMinimumDrop = 0.65f;
+    [Header("Slam arm action")]
+    [SerializeField, Range(0f, 80f)] private float slamArmLiftAngle = 55f;
+    [SerializeField, Range(0.75f, 1f)] private float slamArmTuck = 0.9f;
+    [SerializeField, Range(0f, 45f)] private float slamCounterArmAngle = 10f;
+    [SerializeField, Min(0f)] private float slamRecoilHeight = 0.15f;
+    [SerializeField, Min(0.01f)] private float slamRecoilTime = 0.12f;
+    [SerializeField, Range(0f, 30f)] private float slamRecoilAngle = 8f;
+    [Header("Two-fist slam")]
+    [SerializeField] private bool slamBothFists = true;
+    [SerializeField, HideInInspector] private float slamOverheadElevation = 45f;
+    [SerializeField, Range(0f, 1f)] private float slamArmLead = 0.35f;
+    [Header("V15 - Forward depth slam")]
+    [SerializeField, Range(90f, 180f)] private float slamUpperPitch = 165f;
+    [SerializeField, Range(90f, 180f)] private float slamForePitch = 180f;
+    [SerializeField, HideInInspector] private float slamWristLift = 2.2f;
+    [SerializeField, HideInInspector] private float slamAboveHead = 0.25f;
+    [SerializeField, HideInInspector] private float slamOuterClearance = 0.8f;
+    [SerializeField, HideInInspector] private float slamWristShoulderGap = 0.45f;
+    [SerializeField, HideInInspector, Range(0f, 85f)] private float slamReadyAngle = 65f;
+    [SerializeField, HideInInspector, Range(0.75f, 1f)] private float slamReadyReach = 0.8f;
+    [SerializeField, Min(0f)] private float slamAimTravel = 1.5f;
+    [SerializeField, Range(0f, 1f)] private float slamRecoverySideDelay = 0.35f;
     [Header("Natural motion (optional shoulder references)")]
     [SerializeField] private Transform leftShoulder, rightShoulder;
     [SerializeField] private float hoverHeight = 0.15f, hoverFrequency = 0.65f;
@@ -72,6 +94,21 @@ public class BossController : MonoBehaviour
     [SerializeField] private float sweepWindbackAngle = 55f, sweepFollowThroughAngle = 78f;
     [SerializeField] private float sweepPoseHold = 0.22f;
     [SerializeField] private float sweepMaxLowering = 3.5f, sweepBodyClearance = 1f;
+    [Header("Sweep - low swing, lift only at finish")]
+    [SerializeField, Range(0f, 25f)] private float sweepGroundSwingAngle = 12f;
+    [SerializeField, Range(0f, 80f)] private float sweepFinishLiftAngle = 45f;
+    [SerializeField, Min(0.01f)] private float sweepFinishLiftTime = 0.25f;
+    [Header("V11 - Continuous ground sweep")]
+    [SerializeField, Range(25f, 65f)] private float sweepArcAngle = 48f;
+    [SerializeField, Range(0.75f, 1f)] private float sweepMiddleReach = 0.82f;
+    [SerializeField, Range(0f, 0.2f)] private float sweepArmLag = 0.06f;
+    [Header("Arena-wide sweep (alternating arms)")]
+    [SerializeField] private bool arenaWideSweep = true;
+    [SerializeField] private Transform sweepLeftLimit, sweepRightLimit;
+    [SerializeField, Min(0f)] private float sweepEdgePadding = 0.2f;
+    [SerializeField, Min(0f)] private float sweepRootCameraMargin = 2.5f;
+    [SerializeField, Min(1f)] private float sweepFallbackHalfWidth = 10f;
+    private bool nextSweepRight = true;
     [Header("Normal attack movement limits (not laser)")]
     [SerializeField, Min(0f)] private float normalAttackMaxHorizontalTravel = 3f;
     [SerializeField, Min(0f)] private float normalAttackMaxRise = 1.5f;
@@ -81,6 +118,7 @@ public class BossController : MonoBehaviour
     private Vector2 initialVisualMin, initialVisualMax;
     private BossMechaArmRig leftRig, rightRig;
     private float leftAngle, rightAngle;
+    private float leftReach = 1f, rightReach = 1f;
     private Vector3 phase2Home;
     private int hp, currentCoreHP, chains, coreBombHits, dudCounter;
     private bool hasOverloaded, coreOpen;
@@ -380,6 +418,7 @@ public class BossController : MonoBehaviour
         State = BossState.Dead;
         coreOpen = false;
         if (carrier) carrier.EndGrab();
+        ClearDepthSlam();
         StopAllCoroutines();
         ShowLaserWarning(false);
         HideLaserBeam();
@@ -504,6 +543,11 @@ public class BossController : MonoBehaviour
     private IEnumerator Slam(Transform arm)
     {
         if (!arm || !CanBodyAttack) yield break;
+        if (slamBothFists && leftArm && rightArm && leftShoulder && rightShoulder && leftRig && rightRig)
+        {
+            yield return HeavySlam(arm);
+            yield break;
+        }
         bodyAttackActive = true;
         Vector3 target = player.transform.position;
         Vector3 strike = ClampNormalAttackPosition(BodyPositionForHand(arm, target));
@@ -515,23 +559,297 @@ public class BossController : MonoBehaviour
         // Even an airborne target must not turn a downward slam into an upward hit.
         strike.y = Mathf.Min(strike.y, peak.y - Mathf.Max(0f, slamMinimumDrop));
         strike = ClampNormalAttackPosition(strike);
+        // Raise and slightly retract the striking arm while the other arm braces.
+        // The calibrated IK lengths stay unchanged; only the wrist target moves.
+        bool right = arm == rightArm;
+        float lift = Mathf.Clamp(slamArmLiftAngle, 0f, 80f);
+        Transform pivot = right ? rightShoulder : leftShoulder;
+        Vector3 neutralHand = arm.parent ? arm.parent.TransformPoint(right ? rightHome : leftHome) : arm.position;
+        float liftedAngle = right ? lift : -lift;
+        if (pivot)
+        {
+            Vector2 direction = neutralHand - pivot.position;
+            if (direction.sqrMagnitude > 0.00001f)
+            {
+                float neutral = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+                liftedAngle = Mathf.DeltaAngle(neutral, -90f + (right ? lift : -lift));
+            }
+        }
+        float counter = Mathf.Clamp(slamCounterArmAngle, 0f, 45f);
+        float tuck = Mathf.Clamp(slamArmTuck, 0.75f, 1f);
         yield return MoveBody(peak, slamRiseTime,
-            arm == leftArm ? -windupArmAngle : 0f, arm == rightArm ? windupArmAngle : 0f);
+            right ? -counter : liftedAngle, right ? liftedAngle : counter,
+            false, false, right ? 1f : tuck, right ? tuck : 1f);
         if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
         if (slamPeakHold > 0f) yield return new WaitForSeconds(slamPeakHold);
         if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
         yield return MoveBody(strike, bodyDropTime, 0f, 0f, true);
         if (CanBodyAttack && InRange(arm)) player.TakeDamage(armDamage, arm.gameObject);
-        yield return new WaitForSeconds(Mathf.Max(0f, impactHold));
-        yield return new WaitForSeconds(0.15f);
-        yield return ReturnBody();
+        if (CanBodyAttack) yield return new WaitForSeconds(Mathf.Max(0f, impactHold));
+        if (CanBodyAttack)
+        {
+            // Small mechanical recoil AFTER contact, then the slow recovery.
+            Vector3 recoil = transform.position + Vector3.up * Mathf.Max(0f, slamRecoilHeight);
+            float kick = Mathf.Clamp(slamRecoilAngle, 0f, 30f);
+            yield return MoveBody(recoil, slamRecoilTime,
+                right ? 0f : -kick, right ? kick : 0f);
+            yield return ReturnBody();
+        }
+        bodyAttackActive = false;
+    }
+
+    private bool slamReachWarningShown;
+
+    private void DepthSlamPose(float upper, float fore)
+    {
+        if (leftRig) leftRig.SetSlamDepthPose(upper, fore);
+        if (rightRig) rightRig.SetSlamDepthPose(upper, fore);
+    }
+
+    private void ClearDepthSlam()
+    {
+        if (leftRig) leftRig.ClearSlamDepthPose();
+        if (rightRig) rightRig.ClearSlamDepthPose();
+    }
+
+    private IEnumerator HeavySlam(Transform aimArm)
+    {
+        bodyAttackActive = true;
+        Vector3 start = transform.position;
+        ResetArms();
+        Vector3 leftOffset = leftArm.parent.TransformPoint(leftHome) - start;
+        Vector3 rightOffset = rightArm.parent.TransformPoint(rightHome) - start;
+        float centreOffset = (leftOffset.x + rightOffset.x) * 0.5f;
+        float targetX = Mathf.Clamp(player.transform.position.x - centreOffset,
+            bodyHome.x - slamAimTravel, bodyHome.x + slamAimTravel);
+        Vector3 peak = ClampNormalAttackPosition(new Vector3(targetX,
+            Mathf.Max(start.y, bodyHome.y) + Mathf.Max(0f, slamRiseHeight), bodyHome.z));
+        Vector3 strike = ClampNormalAttackPosition(new Vector3(peak.x,
+            sweepWorldY - Mathf.Min(leftOffset.y, rightOffset.y), bodyHome.z));
+        strike.y = Mathf.Min(strike.y, peak.y);
+        // Forearms fold ahead of the upper arms on the way up; the shoulder
+        // follows in depth, rather than swinging in the 2D plane.
+        float rise = Mathf.Max(0.01f, slamRiseTime);
+        for (float elapsed = 0f; CanBodyAttack; elapsed += Time.deltaTime)
+        {
+            float p = Mathf.Clamp01(elapsed / rise);
+            float f = Mathf.SmoothStep(0f, 1f, p);
+            float fold = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p * 1.25f));
+            transform.position = Vector3.Lerp(start, peak, f);
+            DepthSlamPose(slamUpperPitch * f, slamForePitch * fold);
+            if (p >= 1f) break;
+            yield return null;
+        }
+        if (CanBodyAttack && !slamReachWarningShown &&
+            Mathf.Min(leftArm.position.y, rightArm.position.y) < transform.position.y + initialVisualMax.y - 0.05f)
+        {
+            slamReachWarningShown = true;
+            Debug.LogWarning("Boss slam: arm reach is below the top of the initial silhouette. Increase calibrated arm reach or adjust shoulder height; depth motion does not stretch bones.", this);
+        }
+        if (CanBodyAttack && slamPeakHold > 0f) yield return new WaitForSeconds(slamPeakHold);
+        if (!CanBodyAttack) { ClearDepthSlam(); ResetArms(); bodyAttackActive = false; yield break; }
+        float duration = Mathf.Max(0.01f, bodyDropTime);
+        for (float elapsed = 0f; CanBodyAttack; elapsed += Time.deltaTime)
+        {
+            float p = Mathf.Clamp01(elapsed / duration);
+            float f = p * p;
+            // Upper arm drives the strike, forearm follows a fraction later.
+            float shoulderDrive = Mathf.Clamp01(f + 0.16f * Mathf.Sin(Mathf.PI * f));
+            transform.position = Vector3.Lerp(peak, strike, f);
+            DepthSlamPose(slamUpperPitch * (1f - shoulderDrive), slamForePitch * (1f - f));
+            if (p >= 1f) break;
+            yield return null;
+        }
+        ClearDepthSlam();
+        ResetArms();
+        if (CanBodyAttack && (InRange(leftArm) || InRange(rightArm)))
+            player.TakeDamage(armDamage, aimArm.gameObject);
+        if (CanBodyAttack && impactHold > 0f) yield return new WaitForSeconds(impactHold);
+        if (CanBodyAttack)
+        {
+            // Stage 3: lift first, then drift back slowly, retaining neutral arm pose.
+            Vector3 low = transform.position;
+            float recovery = Mathf.Max(0.01f, armReturnTime);
+            for (float elapsed = 0f; CanBodyAttack; elapsed += Time.deltaTime)
+            {
+                float p = Mathf.Clamp01(elapsed / recovery);
+                float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p / 0.7f));
+                float sideways = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(slamRecoverySideDelay, 1f, p));
+                transform.position = new Vector3(Mathf.Lerp(low.x, bodyHome.x, sideways),
+                    Mathf.Lerp(low.y, bodyHome.y, up), bodyHome.z);
+                if (p >= 1f) break;
+                yield return null;
+            }
+        }
         bodyAttackActive = false;
     }
 
     private IEnumerator Sweep()
     {
         if (!CanBodyAttack || !leftArm || !rightArm) yield break;
-        bool right = player.transform.position.x >= bodyHome.x;
+        // Do not select the same arm repeatedly when the player stays on one side.
+        bool right = nextSweepRight;
+        nextSweepRight = !nextSweepRight;
+        if (logAttackPatterns) Debug.Log(right ? "Boss sweep: Right -> Left (right arm)" : "Boss sweep: Left -> Right (left arm)", this);
+        if (arenaWideSweep) yield return ArenaSweep(right);
+        else yield return LocalSweep(right);
+    }
+
+    private IEnumerator ArenaSweep(bool right)
+    {
+        Transform arm = right ? rightArm : leftArm;
+        BossMechaArmRig rig = right ? rightRig : leftRig;
+        if (!rig || !arm || !arm.parent)
+        { Debug.LogWarning("Arena sweep requires both configured arm rigs and hand targets", this); yield break; }
+        Vector3 home = right ? rightHome : leftHome;
+        if (!rig.TryGetPose(arm.parent.TransformPoint(home), out Vector2 shoulder, out Vector2 elbow, out Vector2 wrist)) yield break;
+        Vector2 shoulderOffset = shoulder - (Vector2)transform.position;
+        Vector2 elbowOffset = elbow - shoulder, wristOffset = wrist - shoulder;
+        float side = right ? 1f : -1f;
+        // Angles are measured from straight down in the wide version so a manually
+        // posed inward hand does not produce an upwards follow-through.
+        float neutralAngle = Mathf.Atan2(wristOffset.y, wristOffset.x) * Mathf.Rad2Deg;
+        float arc = Mathf.Clamp(sweepArcAngle, 25f, 65f);
+        float outward = -90f + side * arc;
+        float inward = -90f - side * arc;
+        float startAngle = Mathf.DeltaAngle(neutralAngle, outward);
+        float endAngle = startAngle + Mathf.DeltaAngle(outward, inward);
+        float counterPose = -side * 22f;
+        GetArenaSweepLimits(out float leftEdge, out float rightEdge);
+        float startX = right ? rightEdge : leftEdge;
+        float endX = right ? leftEdge : rightEdge;
+        Vector3 start = ArenaSweepRootPose(startAngle, startX, shoulderOffset, elbowOffset, wristOffset, leftEdge, rightEdge);
+        bodyAttackActive = true;
+        // The preparation and recovery have their own bounded arena movement.
+        // Normal attack clamps remain unchanged for slam/grab.
+        yield return MoveBody(start, bodyWindupTime, right ? counterPose : startAngle,
+            right ? startAngle : counterPose, false, true);
+        if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
+        if (sweepPoseHold > 0f) yield return new WaitForSeconds(sweepPoseHold);
+        if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
+        if (!rig.TryGetPose(arm.position, out Vector2 ps, out Vector2 pe, out Vector2 pw))
+        { yield return MoveBody(bodyHome, armReturnTime, 0f, 0f, false, true); bodyAttackActive = false; yield break; }
+        bool hit = false;
+        float duration = Mathf.Max(0.05f, sweepTravelTime);
+        float elapsed = 0f;
+        while (CanBodyAttack)
+        {
+            float p = Mathf.Clamp01(elapsed / duration);
+            float f = Mathf.SmoothStep(0f, 1f, p);
+            float armProgress = Mathf.Clamp01(p - sweepArmLag * Mathf.Sin(p * Mathf.PI));
+            float angle = Mathf.Lerp(startAngle, endAngle, Mathf.SmoothStep(0f, 1f, armProgress));
+            float reach = Mathf.Lerp(1f, Mathf.Clamp(sweepMiddleReach, 0.75f, 1f), Mathf.Sin(p * Mathf.PI));
+            float wristX = Mathf.Lerp(startX, endX, f);
+            float other = Mathf.Lerp(counterPose, -side * 10f, f);
+            SetArmAngles(right ? other : angle, right ? angle : other, right ? 1f : reach, right ? reach : 1f);
+            // Solve the actual bent arm before positioning the body; this prevents
+            // the wrist from lifting during the sweep as the elbow folds.
+            if (rig.TryGetPose(arm.position, out Vector2 sa, out Vector2 se, out Vector2 sw))
+                transform.position = ArenaSweepRootPose(0f, wristX, sa - (Vector2)transform.position,
+                    se - sa, sw - sa, leftEdge, rightEdge);
+            else
+                transform.position = ArenaSweepRootPose(angle, wristX, shoulderOffset, elbowOffset,
+                    wristOffset, leftEdge, rightEdge, reach);
+            if (rig.TryGetPose(arm.position, out Vector2 ns, out Vector2 ne, out Vector2 nw))
+            {
+                // Test the entire swept upper arm, forearm and wrist, not just the hand.
+                if (!hit && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw))
+                { player.TakeDamage(armDamage, arm.gameObject); hit = true; }
+                ps = ns; pe = ne; pw = nw;
+            }
+            if (p >= 1f) break;
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+        if (CanBodyAttack) yield return FinishSweep(right, true);
+        bodyAttackActive = false;
+    }
+
+    private void GetLowSweepAngles(float side, float neutralAngle, out float startAngle, out float endAngle)
+    {
+        // A shallow arc around vertical down. No upward follow-through during travel.
+        float low = Mathf.Clamp(sweepGroundSwingAngle, 0f, 25f);
+        float outward = -90f + side * Mathf.Min(low, Mathf.Abs(sweepWindbackAngle));
+        float inward = -90f - side * Mathf.Min(low, Mathf.Abs(sweepFollowThroughAngle));
+        startAngle = Mathf.DeltaAngle(neutralAngle, outward);
+        endAngle = startAngle + Mathf.DeltaAngle(outward, inward);
+    }
+
+    private IEnumerator FinishSweep(bool right, bool wide)
+    {
+        // All sweep damage has already been evaluated. The end lift is visual recovery.
+        if (!CanBodyAttack) yield break;
+        float side = right ? 1f : -1f;
+        float finish = Mathf.Min(Mathf.Clamp(sweepFinishLiftAngle, 0f, 80f),
+            85f - (wide ? Mathf.Clamp(sweepArcAngle, 25f, 65f) : Mathf.Clamp(sweepGroundSwingAngle, 0f, 25f)));
+        float l = leftAngle, r = rightAngle;
+        if (right) r -= side * finish; else l -= side * finish;
+        // Keep the root at the far end while the attacking arm alone lifts.
+        // For local sweeps this pose is already inside the normal movement bounds.
+        yield return MoveBody(transform.position, sweepFinishLiftTime, l, r, false, wide);
+        if (CanBodyAttack && impactHold > 0f) yield return new WaitForSeconds(impactHold);
+        if (!CanBodyAttack) yield break;
+        Vector3 lifted = transform.position;
+        lifted.y = Mathf.Max(lifted.y, Mathf.Min(bodyHome.y, lifted.y + Mathf.Max(0f, recoveryLift)));
+        yield return MoveBody(lifted, armReturnTime * 0.4f, l, r, false, wide);
+        yield return MoveBody(bodyHome, armReturnTime * 0.6f, 0f, 0f, false, wide);
+    }
+
+    private void GetArenaSweepLimits(out float left, out float right)
+    {
+        // Prefer explicit floor-side markers; rain markers are a convenient fallback.
+        Transform a = sweepLeftLimit ? sweepLeftLimit : rainLeft;
+        Transform b = sweepRightLimit ? sweepRightLimit : rainRight;
+        if (a && b)
+        {
+            left = Mathf.Min(a.position.x, b.position.x);
+            right = Mathf.Max(a.position.x, b.position.x);
+        }
+        else
+        {
+            float half = Mathf.Max(1f, sweepFallbackHalfWidth);
+            left = bodyHome.x - half;
+            right = bodyHome.x + half;
+            if (a) left = a.position.x;
+            if (b) right = b.position.x;
+        }
+        if (right <= left + 0.1f)
+        { left = bodyHome.x - 1f; right = bodyHome.x + 1f; }
+        float pad = Mathf.Min(Mathf.Max(0f, sweepEdgePadding), (right - left) * 0.45f);
+        left += pad;
+        right -= pad;
+    }
+
+    private Vector3 ArenaSweepRootPose(float angle, float wristX, Vector2 shoulder, Vector2 elbow, Vector2 wrist, float left, float right, float reach = 1f)
+    {
+        Quaternion q = Quaternion.Euler(0f, 0f, angle);
+        Vector2 e = q * (Vector3)elbow, w = q * (Vector3)(wrist * reach);
+        // Place the root so the attacking wrist tracks the selected horizontal path.
+        // Never scale or stretch the arm to reach an endpoint.
+        float minX = left, maxX = right;
+        float maxY = bodyHome.y + Mathf.Max(0f, normalAttackMaxRise);
+        if (arenaCamera && arenaCamera.orthographic)
+        {
+            float half = arenaCamera.orthographicSize * arenaCamera.aspect;
+            float margin = Mathf.Min(Mathf.Max(0f, sweepRootCameraMargin), half * 0.9f);
+            float cx = arenaCamera.transform.position.x;
+            float camLeft = cx - half + margin, camRight = cx + half - margin;
+            minX = Mathf.Max(left, Mathf.Min(bodyHome.x, camLeft));
+            maxX = Mathf.Min(right, Mathf.Max(bodyHome.x, camRight));
+            if (minX > maxX) { minX = Mathf.Min(bodyHome.x, camLeft); maxX = Mathf.Max(bodyHome.x, camRight); }
+            maxY = Mathf.Min(maxY, Mathf.Max(bodyHome.y, arenaCamera.transform.position.y + arenaCamera.orthographicSize
+                - Mathf.Max(0f, normalAttackCameraMargin) - initialVisualMax.y));
+        }
+        float minY = Mathf.Max(bodyHome.y - Mathf.Max(0f, sweepMaxLowering), sweepWorldY + Mathf.Max(0f, sweepBodyClearance));
+        minY = Mathf.Min(minY, maxY);
+        float lowest = shoulder.y + Mathf.Min(0f, Mathf.Min(e.y, w.y));
+        float y = Mathf.Clamp(sweepWorldY - lowest, minY, maxY);
+        return new Vector3(Mathf.Clamp(wristX - shoulder.x - w.x, minX, maxX), y, bodyHome.z);
+    }
+
+    private IEnumerator LocalSweep(bool right)
+    {
+        if (!CanBodyAttack || !leftArm || !rightArm) yield break;
         Transform arm = right ? rightArm : leftArm;
         BossMechaArmRig rig = right ? rightRig : leftRig;
         if (!rig) { Debug.LogWarning("Sweep requires a configured arm rig", this); yield break; }
@@ -543,8 +861,8 @@ public class BossController : MonoBehaviour
         if (!rig.TryGetPose(neutralHand, out Vector2 shoulder, out Vector2 elbow, out Vector2 wrist)) yield break;
         Vector2 elbowOffset = elbow - shoulder, wristOffset = wrist - shoulder;
         Vector2 shoulderOffset = shoulder - (Vector2)transform.position;
-        float startAngle = side * Mathf.Abs(sweepWindbackAngle);
-        float endAngle = -side * Mathf.Abs(sweepFollowThroughAngle);
+        float neutralAngle = Mathf.Atan2(wristOffset.y, wristOffset.x) * Mathf.Rad2Deg;
+        GetLowSweepAngles(side, neutralAngle, out float startAngle, out float endAngle);
         float counterPose = -side * 30f;
         float halfTravel = Mathf.Min(1f, Mathf.Max(0f, sweepBodyTravel)) * 0.5f;
         Vector3 start = SweepRootPose(startAngle, side * halfTravel, shoulderOffset, elbowOffset, wristOffset);
@@ -577,11 +895,7 @@ public class BossController : MonoBehaviour
             if (!hit && rig.TryGetPose(arm.position, out Vector2 ns, out Vector2 ne, out Vector2 nw)
                 && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw)) player.TakeDamage(armDamage, arm.gameObject);
         }
-        yield return new WaitForSeconds(Mathf.Max(0f, impactHold) + 0.16f);
-        // Keep the arm extended during the first lift, then fold it as the body returns.
-        Vector3 lifted = transform.position + Vector3.up * Mathf.Max(0f, recoveryLift);
-        yield return MoveBody(lifted, armReturnTime * 0.4f, leftAngle, rightAngle);
-        yield return MoveBody(bodyHome, armReturnTime * 0.6f);
+        if (CanBodyAttack) yield return FinishSweep(right, false);
         bodyAttackActive = false;
     }
 
@@ -591,9 +905,8 @@ public class BossController : MonoBehaviour
         Vector2 e = q * (Vector3)elbow, w = q * (Vector3)wrist;
         // Keep the lowest part of the attacking arm near the authored ground-height line.
         float lowest = shoulder.y + Mathf.Min(0f, Mathf.Min(e.y, w.y));
-        // Stay low throughout the swing instead of rising and falling with the wrist.
-        float neutralLowest = shoulder.y + Mathf.Min(0f, Mathf.Min(elbow.y, wrist.y));
-        float lowPose = Mathf.Max(bodyHome.y - Mathf.Max(0f, sweepMaxLowering), sweepWorldY - neutralLowest, sweepWorldY + Mathf.Max(0f, sweepBodyClearance));
+        // Compensate for the shallow rotation to keep the lowest link near the ground.
+        float lowPose = Mathf.Max(bodyHome.y - Mathf.Max(0f, sweepMaxLowering), sweepWorldY + Mathf.Max(0f, sweepBodyClearance));
         float y = Mathf.Max(lowPose, sweepWorldY - lowest);
         return ClampNormalAttackPosition(new Vector3(bodyHome.x + xOffset, y, bodyHome.z));
     }
@@ -654,24 +967,27 @@ public class BossController : MonoBehaviour
     }
 
     private IEnumerator MoveBody(Vector3 target, float duration, float endLeft = 0f,
-        float endRight = 0f, bool acceleratingStrike = false)
+        float endRight = 0f, bool acceleratingStrike = false, bool arenaSweepMove = false,
+        float endLeftReach = 1f, float endRightReach = 1f)
     {
-        target = ClampNormalAttackPosition(target);
+        if (!arenaSweepMove) target = ClampNormalAttackPosition(target);
         Vector3 start = transform.position;
         float startLeft = leftAngle, startRight = rightAngle;
+        float startLeftReach = leftReach, startRightReach = rightReach;
         duration = Mathf.Max(0.01f, duration);
         for (float t = 0f; t < duration && CanBodyAttack; t += Time.deltaTime)
         {
             float p = Mathf.Clamp01(t / duration);
             float f = acceleratingStrike ? p * p : Mathf.SmoothStep(0f, 1f, p);
             transform.position = Vector3.Lerp(start, target, f);
-            SetArmAngles(Mathf.Lerp(startLeft, endLeft, f), Mathf.Lerp(startRight, endRight, f));
+            SetArmAngles(Mathf.Lerp(startLeft, endLeft, f), Mathf.Lerp(startRight, endRight, f),
+                Mathf.Lerp(startLeftReach, endLeftReach, f), Mathf.Lerp(startRightReach, endRightReach, f));
             yield return null;
         }
         if (CanBodyAttack)
         {
             transform.position = target;
-            SetArmAngles(endLeft, endRight);
+            SetArmAngles(endLeft, endRight, endLeftReach, endRightReach);
         }
     }
 
@@ -727,21 +1043,24 @@ public class BossController : MonoBehaviour
         else if (State != BossState.Phase2) SetArmAngles(Mathf.Lerp(leftAngle, 0f, blend), Mathf.Lerp(rightAngle, 0f, blend));
     }
 
-    private void SetArmAngles(float l, float r)
+    private void SetArmAngles(float l, float r, float lReach = 1f, float rReach = 1f)
     {
         leftAngle = l; rightAngle = r;
-        RotateHandAroundShoulder(leftArm, leftShoulder, leftHome, l);
-        RotateHandAroundShoulder(rightArm, rightShoulder, rightHome, r);
+        leftReach = lReach; rightReach = rReach;
+        RotateHandAroundShoulder(leftArm, leftShoulder, leftHome, l, lReach);
+        RotateHandAroundShoulder(rightArm, rightShoulder, rightHome, r, rReach);
     }
 
-    private static void RotateHandAroundShoulder(Transform hand, Transform shoulder, Vector3 home, float angle)
+    private static void RotateHandAroundShoulder(Transform hand, Transform shoulder, Vector3 home, float angle, float reach)
     {
         if (!hand) return;
         if (!shoulder || !hand.parent) { hand.localPosition = home; return; }
         Vector3 pivot = hand.parent.InverseTransformPoint(shoulder.position);
         Vector3 offset = home - pivot;
-        Vector3 rotated = Quaternion.Euler(0f, 0f, angle) * offset;
-        hand.localPosition = pivot + rotated;
+        Vector3 rotated = Quaternion.Euler(0f, 0f, angle) * (offset * Mathf.Clamp(reach, 0.75f, 1f));
+        Vector3 target = pivot + rotated;
+        target.z = home.z;
+        hand.localPosition = target;
     }
 
     private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
@@ -754,6 +1073,7 @@ public class BossController : MonoBehaviour
     private bool InRange(Transform arm) => PlayerAlive && Vector2.Distance(arm.position, player.transform.position) <= armHitRadius;
     private void OnDisable()
     {
+        ClearDepthSlam();
         ShowLaserWarning(false);
         HideLaserBeam();
         if (carrier) carrier.EndGrab();

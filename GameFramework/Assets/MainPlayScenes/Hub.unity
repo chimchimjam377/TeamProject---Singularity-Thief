@@ -8235,6 +8235,8 @@ GameObject:
   - component: {fileID: 1084374383}
   - component: {fileID: 1084374397}
   - component: {fileID: 1084374398}
+  - component: {fileID: 1084374400}
+  - component: {fileID: 1084374399}
   m_Layer: 9
   m_Name: Player
   m_TagString: Player
@@ -8667,6 +8669,33 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1084374399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1084374382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c364274355a9c1945b054a3211ba4225, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentManager
+  equippedSlots: []
+  debugEquipment: {fileID: 0}
+--- !u!114 &1084374400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1084374382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67ecd5eaf8ce6594191f429bd88393d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilityController
+  abilityBindings: []
 --- !u!1 &1092512326
 GameObject:
   m_ObjectHideFlags: 0

@@ -124,6 +124,9 @@ public class RunManager : MonoBehaviour
 
         runStats.Reset();
 
+        // 장비 초기화
+        EquipmentManager.Instance?.ResetEquipment();
+
         IsRunActive = true;
 
         CurrentThemeIndex = 0;
@@ -288,6 +291,9 @@ public class RunManager : MonoBehaviour
             : runClearSceneName;
 
         LoadScene(destination);
+
+        EquipmentManager.Instance?.ResetEquipment();
+
     }
 
     // =========================================
@@ -303,6 +309,9 @@ public class RunManager : MonoBehaviour
         Debug.Log("RUN 실패!");
 
         runStats.Reset();
+
+        // 장비 초기화
+        EquipmentManager.Instance?.ResetEquipment();
 
         IsRunActive = false;
 

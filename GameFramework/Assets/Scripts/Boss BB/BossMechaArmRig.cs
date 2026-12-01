@@ -95,6 +95,9 @@ public class BossMechaArmRig : MonoBehaviour
             return;
         }
         if (!TryGetPose(handTarget.position, out Vector2 a, out Vector2 elbow, out Vector2 wrist)) return;
+        // V18: the rendered wrist and the hand target must share the same solved position.
+        // Keep authored depth and sprite-child local offsets unchanged.
+        handTarget.position = new Vector3(wrist.x, wrist.y, handTarget.position.z);
         SetPose(upperArm, a, elbow, upperOffset, upperAngleOffset);
         SetPose(forearm, elbow, wrist, foreOffset, foreAngleOffset);
         handTarget.rotation = Quaternion.Euler(0f, 0f, Angle(wrist - elbow) + handAngleOffset);

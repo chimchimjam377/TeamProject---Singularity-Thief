@@ -1741,6 +1741,9 @@ MonoBehaviour:
   normalAttackMaxDrop: 2
   normalAttackCameraMargin: 0.3
   logAttackPatterns: 1
+  leftRig: {fileID: 1427401981}
+  rightRig: {fileID: 1589109308}
+  animationTest: 0
 --- !u!1 &961739749
 GameObject:
   m_ObjectHideFlags: 0
@@ -2109,7 +2112,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossMechaArmRig
   shoulderPivot: {fileID: 693449154}
-  handTarget: {fileID: 165384789}
+  handTarget: {fileID: 828211646}
   upperArm: {fileID: 17001552}
   forearm: {fileID: 1859276279}
   elbowVisual: {fileID: 540163267}

@@ -108,7 +108,6 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] private float sweepEdgePadding = 0.2f;
     [SerializeField, Min(0f)] private float sweepRootCameraMargin = 2.5f;
     [SerializeField, Min(1f)] private float sweepFallbackHalfWidth = 10f;
-    private bool nextSweepRight = true;
     [Header("Normal attack movement limits (not laser)")]
     [SerializeField, Min(0f)] private float normalAttackMaxHorizontalTravel = 3f;
     [SerializeField, Min(0f)] private float normalAttackMaxRise = 1.5f;
@@ -116,7 +115,13 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] private float normalAttackCameraMargin = 0.3f;
     [SerializeField] private bool logAttackPatterns = true;
     private Vector2 initialVisualMin, initialVisualMax;
-    private BossMechaArmRig leftRig, rightRig;
+    [Header("V16 - Arm rig references (required for new slam)")]
+    [SerializeField] private BossMechaArmRig leftRig, rightRig;
+    [Header("V17 - Animation test (Play mode)")]
+    [SerializeField] private AnimationTestMode animationTest = AnimationTestMode.Off;
+    // V17: Phase 1 always uses a right-left pair. Old V16 toggle is no longer needed.
+    public enum AnimationTestMode { Off, SlamOnly, SweepBoth, SlamAndSweepBoth, SweepRightOnly, SweepLeftOnly }
+    private bool IsAnimationTest => animationTest != AnimationTestMode.Off;
     private float leftAngle, rightAngle;
     private float leftReach = 1f, rightReach = 1f;
     private Vector3 phase2Home;
@@ -131,7 +136,8 @@ public class BossController : MonoBehaviour
     public bool CoreOpen => coreOpen;
     public bool BodyAttackActive => bodyAttackActive;
     private bool PlayerAlive => player != null && !player.IsDead && player.gameObject.activeInHierarchy;
-    private bool Attacking => PlayerAlive && (State == BossState.Phase1 || State == BossState.Phase2);
+    private bool Attacking => (PlayerAlive || (IsAnimationTest && State == BossState.Phase1))
+        && (State == BossState.Phase1 || State == BossState.Phase2);
 
     private void Start()
     {
@@ -142,18 +148,11 @@ public class BossController : MonoBehaviour
         hp = Mathf.Max(1, phase1HP);
         currentCoreHP = Mathf.Max(1, coreHP);
         if (player == null) player = FindFirstObjectByType<PlayerStats>();
-        if (player == null) { Debug.LogError("Boss: PlayerStats missing", this); enabled = false; return; }
-        carrier = player.GetComponent<BossBombCarrier>();
+        if (player == null && !IsAnimationTest) { Debug.LogError("Boss: PlayerStats missing", this); enabled = false; return; }
+        carrier = player ? player.GetComponent<BossBombCarrier>() : null;
         if (leftArm) leftHome = leftArm.localPosition;
         if (rightArm) rightHome = rightArm.localPosition;
-        foreach (var rig in GetComponentsInChildren<BossMechaArmRig>(true))
-        {
-            if (rig.HandTarget == leftArm) { leftRig = rig; if (!leftShoulder) leftShoulder = rig.ShoulderPivot; }
-            if (rig.HandTarget == rightArm) { rightRig = rig; if (!rightShoulder) rightShoulder = rig.ShoulderPivot; }
-        }
-        // Calibrate before any attack changes the neutral pose.
-        if (leftRig && leftArm) leftRig.TryGetPose(leftArm.position, out _, out _, out _);
-        if (rightRig && rightArm) rightRig.TryGetPose(rightArm.position, out _, out _, out _);
+        ResolveArmRigs();
         CacheNormalAttackBounds();
         if ((leftArm && leftArm.parent != transform) || (rightArm && rightArm.parent != transform))
             Debug.LogWarning("Boss: Left Arm and Right Arm must reference the empty direct children of Boss, not the hand sprites.", this);
@@ -165,11 +164,52 @@ public class BossController : MonoBehaviour
         StartCoroutine(AttackLoop());
     }
 
+    private void ResolveArmRigs()
+    {
+        var rigs = GetComponentsInChildren<BossMechaArmRig>(true);
+        leftRig = ResolveRig(leftRig, leftArm, rigs, "Left");
+        rightRig = ResolveRig(rightRig, rightArm, rigs, "Right");
+        if (leftRig) leftShoulder = leftRig.ShoulderPivot;
+        if (rightRig) rightShoulder = rightRig.ShoulderPivot;
+        Debug.Log("[Boss V16] Left rig: " + (leftRig ? leftRig.name : "MISSING") +
+            " | Right rig: " + (rightRig ? rightRig.name : "MISSING"), this);
+    }
+
+    private BossMechaArmRig ResolveRig(BossMechaArmRig assigned, Transform hand,
+        BossMechaArmRig[] rigs, string side)
+    {
+        if (!hand)
+        {
+            Debug.LogError("[Boss V16] " + side + " Arm is missing on BossController.", this);
+            return null;
+        }
+        if (assigned && assigned.HandTarget != hand)
+            Debug.LogWarning("[Boss V16] " + side + " Rig Hand Target does not match BossController Arm. Searching for matching rig.", this);
+        if (!assigned || assigned.HandTarget != hand || !assigned.isActiveAndEnabled)
+        {
+            assigned = null;
+            foreach (var rig in rigs)
+                if (rig && rig.isActiveAndEnabled && rig.HandTarget == hand)
+                { assigned = rig; break; }
+        }
+        if (!assigned || !assigned.TryGetPose(hand.position, out _, out _, out _))
+        {
+            Debug.LogError("[Boss V16] " + side + " arm rig not ready. Check enabled component, Shoulder Pivot, Hand Target, Upper Arm, Forearm and Elbow Visual.", this);
+            return null;
+        }
+        return assigned;
+    }
+
+    private void ApplyArmDamage(Transform arm)
+    {
+        if (!IsAnimationTest && PlayerAlive && arm) player.TakeDamage(armDamage, arm.gameObject);
+    }
+
     private void Update()
     {
-        if (!PlayerAlive) return;
+        if (!PlayerAlive && !IsAnimationTest) return;
         UpdateHover();
-        if (State == BossState.Phase1 && !bodyAttackActive && hp <= laserThreshold && Time.time >= nextLaserTime)
+        if (!IsAnimationTest && State == BossState.Phase1 && !bodyAttackActive && hp <= laserThreshold && Time.time >= nextLaserTime)
             StartCoroutine(LaserRoutine());
         if (State == BossState.Phase2 && coreOpen && Time.time >= coreCloseTime)
         {
@@ -431,9 +471,22 @@ public class BossController : MonoBehaviour
     private IEnumerator AttackLoop()
     {
         int pattern = 0;
-        while (State != BossState.Dead && PlayerAlive)
+        while (State != BossState.Dead && (PlayerAlive || (IsAnimationTest && State == BossState.Phase1)))
         {
             if (!Attacking) { yield return null; continue; }
+            if (IsAnimationTest && State == BossState.Phase1)
+            {
+                if (animationTest == AnimationTestMode.SlamOnly || animationTest == AnimationTestMode.SlamAndSweepBoth)
+                    yield return Slam(leftArm);
+                if (animationTest == AnimationTestMode.SweepBoth || animationTest == AnimationTestMode.SlamAndSweepBoth)
+                    yield return SweepPair();
+                else if (animationTest == AnimationTestMode.SweepRightOnly)
+                    yield return Sweep(true);
+                else if (animationTest == AnimationTestMode.SweepLeftOnly)
+                    yield return Sweep(false);
+                yield return new WaitForSeconds(1f);
+                continue;
+            }
             if (State == BossState.Phase2)
             {
                 // Alternate so bombs continue to be available.
@@ -447,7 +500,10 @@ public class BossController : MonoBehaviour
                     case 0: yield return BombVolley(); break;
                     case 1: yield return HomingVolley(); break;
                     case 2: if (logAttackPatterns) Debug.Log("Boss attack: Slam", this); yield return Slam(leftArm); break;
-                    case 3: if (logAttackPatterns) Debug.Log("Boss attack: Sweep", this); yield return Sweep(); break;
+                    case 3:
+                        if (logAttackPatterns) Debug.Log("Boss attack: Sweep", this);
+                        yield return SweepPair();
+                        break;
                     case 4: if (logAttackPatterns) Debug.Log("Boss attack: Grab", this); yield return Grab(leftArm); break;
                 }
             }
@@ -542,14 +598,26 @@ public class BossController : MonoBehaviour
 
     private IEnumerator Slam(Transform arm)
     {
-        if (!arm || !CanBodyAttack) yield break;
-        if (slamBothFists && leftArm && rightArm && leftShoulder && rightShoulder && leftRig && rightRig)
+        if (!CanBodyAttack) yield break;
+        if (!arm) { Debug.LogError("[Boss V16] Slam skipped: Left Arm missing.", this); yield break; }
+        if (slamBothFists)
         {
+            if (!leftArm || !rightArm || !leftShoulder || !rightShoulder || !leftRig || !rightRig)
+            {
+                ResolveArmRigs();
+                if (!leftArm || !rightArm || !leftShoulder || !rightShoulder || !leftRig || !rightRig)
+                {
+                    Debug.LogError("[Boss V16] Depth slam skipped: both arm rigs must be connected. Old slam will not run as a fallback.", this);
+                    yield break;
+                }
+            }
+            Debug.Log("[Boss V16] Depth slam started (both fists)", this);
             yield return HeavySlam(arm);
             yield break;
         }
+        if (logAttackPatterns) Debug.Log("[Boss V16] Legacy single-arm slam (Slam Both Fists is off)", this);
         bodyAttackActive = true;
-        Vector3 target = player.transform.position;
+        Vector3 target = PlayerAlive ? player.transform.position : new Vector3(bodyHome.x, sweepWorldY, bodyHome.z);
         Vector3 strike = ClampNormalAttackPosition(BodyPositionForHand(arm, target));
         // Lift above the current/neutral hover height, not above the low impact pose.
         // Align with the locked target during the lift, then strike vertically.
@@ -584,7 +652,7 @@ public class BossController : MonoBehaviour
         if (slamPeakHold > 0f) yield return new WaitForSeconds(slamPeakHold);
         if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
         yield return MoveBody(strike, bodyDropTime, 0f, 0f, true);
-        if (CanBodyAttack && InRange(arm)) player.TakeDamage(armDamage, arm.gameObject);
+        if (CanBodyAttack && InRange(arm)) ApplyArmDamage(arm);
         if (CanBodyAttack) yield return new WaitForSeconds(Mathf.Max(0f, impactHold));
         if (CanBodyAttack)
         {
@@ -598,12 +666,17 @@ public class BossController : MonoBehaviour
         bodyAttackActive = false;
     }
 
-    private bool slamReachWarningShown;
+    private bool slamReachWarningShown, depthPoseFailureLogged;
 
     private void DepthSlamPose(float upper, float fore)
     {
-        if (leftRig) leftRig.SetSlamDepthPose(upper, fore);
-        if (rightRig) rightRig.SetSlamDepthPose(upper, fore);
+        bool leftOk = leftRig && leftRig.SetSlamDepthPose(upper, fore);
+        bool rightOk = rightRig && rightRig.SetSlamDepthPose(upper, fore);
+        if ((!leftOk || !rightOk) && !depthPoseFailureLogged)
+        {
+            depthPoseFailureLogged = true;
+            Debug.LogError("[Boss V16] Depth pose rejected by arm rig: left=" + leftOk + ", right=" + rightOk, this);
+        }
     }
 
     private void ClearDepthSlam()
@@ -620,7 +693,8 @@ public class BossController : MonoBehaviour
         Vector3 leftOffset = leftArm.parent.TransformPoint(leftHome) - start;
         Vector3 rightOffset = rightArm.parent.TransformPoint(rightHome) - start;
         float centreOffset = (leftOffset.x + rightOffset.x) * 0.5f;
-        float targetX = Mathf.Clamp(player.transform.position.x - centreOffset,
+        float aimX = PlayerAlive ? player.transform.position.x : bodyHome.x;
+        float targetX = Mathf.Clamp(aimX - centreOffset,
             bodyHome.x - slamAimTravel, bodyHome.x + slamAimTravel);
         Vector3 peak = ClampNormalAttackPosition(new Vector3(targetX,
             Mathf.Max(start.y, bodyHome.y) + Mathf.Max(0f, slamRiseHeight), bodyHome.z));
@@ -640,6 +714,10 @@ public class BossController : MonoBehaviour
             if (p >= 1f) break;
             yield return null;
         }
+        if (CanBodyAttack && logAttackPatterns)
+            Debug.Log("[Boss V16] Slam peak: left wrist Y=" + leftArm.position.y.ToString("F2") +
+                ", right wrist Y=" + rightArm.position.y.ToString("F2") +
+                ", initial silhouette top Y=" + (transform.position.y + initialVisualMax.y).ToString("F2"), this);
         if (CanBodyAttack && !slamReachWarningShown &&
             Mathf.Min(leftArm.position.y, rightArm.position.y) < transform.position.y + initialVisualMax.y - 0.05f)
         {
@@ -663,7 +741,7 @@ public class BossController : MonoBehaviour
         ClearDepthSlam();
         ResetArms();
         if (CanBodyAttack && (InRange(leftArm) || InRange(rightArm)))
-            player.TakeDamage(armDamage, aimArm.gameObject);
+            ApplyArmDamage(aimArm);
         if (CanBodyAttack && impactHold > 0f) yield return new WaitForSeconds(impactHold);
         if (CanBodyAttack)
         {
@@ -684,13 +762,47 @@ public class BossController : MonoBehaviour
         bodyAttackActive = false;
     }
 
-    private IEnumerator Sweep()
+    private IEnumerator SweepPair()
     {
-        if (!CanBodyAttack || !leftArm || !rightArm) yield break;
-        // Do not select the same arm repeatedly when the player stays on one side.
-        bool right = nextSweepRight;
-        nextSweepRight = !nextSweepRight;
-        if (logAttackPatterns) Debug.Log(right ? "Boss sweep: Right -> Left (right arm)" : "Boss sweep: Left -> Right (left arm)", this);
+        if (!CanBodyAttack) yield break;
+        yield return Sweep(true);
+        if (!CanBodyAttack)
+        {
+            Debug.LogWarning("[Boss V17] Reverse sweep cancelled: player dead/inactive or boss left Phase1.", this);
+            yield break;
+        }
+        yield return new WaitForSeconds(0.5f);
+        if (!CanBodyAttack)
+        {
+            Debug.LogWarning("[Boss V17] Reverse sweep cancelled during interval: player dead/inactive or boss left Phase1.", this);
+            yield break;
+        }
+        yield return Sweep(false);
+    }
+
+    private IEnumerator Sweep(bool right)
+    {
+        if (!CanBodyAttack) yield break;
+        string side = right ? "RIGHT" : "LEFT";
+        Debug.Log("[Boss V17] Sweep attempt: " + (right ? "RIGHT -> LEFT" : "LEFT -> RIGHT"), this);
+        if (!leftArm || !rightArm)
+        {
+            Debug.LogError("[Boss V17] Sweep requires both Left Arm and Right Arm targets.", this);
+            yield break;
+        }
+        ClearDepthSlam();
+        BossMechaArmRig rig = right ? rightRig : leftRig;
+        Transform arm = right ? rightArm : leftArm;
+        if (!rig || !rig.isActiveAndEnabled || rig.HandTarget != arm)
+        {
+            ResolveArmRigs();
+            rig = right ? rightRig : leftRig;
+        }
+        if (!rig || !rig.isActiveAndEnabled || !arm.gameObject.activeInHierarchy || rig.HandTarget != arm || !rig.ShoulderPivot)
+        {
+            Debug.LogError("[Boss V17] " + side + " sweep skipped: check active arm, rig, Hand Target and Shoulder Pivot.", this);
+            yield break;
+        }
         if (arenaWideSweep) yield return ArenaSweep(right);
         else yield return LocalSweep(right);
     }
@@ -700,9 +812,10 @@ public class BossController : MonoBehaviour
         Transform arm = right ? rightArm : leftArm;
         BossMechaArmRig rig = right ? rightRig : leftRig;
         if (!rig || !arm || !arm.parent)
-        { Debug.LogWarning("Arena sweep requires both configured arm rigs and hand targets", this); yield break; }
+        { Debug.LogError("[Boss V16] " + (right ? "Right" : "Left") + " sweep skipped: arm rig or target missing.", this); yield break; }
         Vector3 home = right ? rightHome : leftHome;
-        if (!rig.TryGetPose(arm.parent.TransformPoint(home), out Vector2 shoulder, out Vector2 elbow, out Vector2 wrist)) yield break;
+        if (!rig.TryGetPose(arm.parent.TransformPoint(home), out Vector2 shoulder, out Vector2 elbow, out Vector2 wrist))
+        { Debug.LogError("[Boss V16] " + (right ? "Right" : "Left") + " sweep skipped: rig pose could not be calculated.", this); yield break; }
         Vector2 shoulderOffset = shoulder - (Vector2)transform.position;
         Vector2 elbowOffset = elbow - shoulder, wristOffset = wrist - shoulder;
         float side = right ? 1f : -1f;
@@ -714,7 +827,7 @@ public class BossController : MonoBehaviour
         float inward = -90f - side * arc;
         float startAngle = Mathf.DeltaAngle(neutralAngle, outward);
         float endAngle = startAngle + Mathf.DeltaAngle(outward, inward);
-        float counterPose = -side * 22f;
+        float counterPose = 0f; // V18: keep the non-attacking arm in its authored home pose.
         GetArenaSweepLimits(out float leftEdge, out float rightEdge);
         float startX = right ? rightEdge : leftEdge;
         float endX = right ? leftEdge : rightEdge;
@@ -728,7 +841,7 @@ public class BossController : MonoBehaviour
         if (sweepPoseHold > 0f) yield return new WaitForSeconds(sweepPoseHold);
         if (!CanBodyAttack) { bodyAttackActive = false; yield break; }
         if (!rig.TryGetPose(arm.position, out Vector2 ps, out Vector2 pe, out Vector2 pw))
-        { yield return MoveBody(bodyHome, armReturnTime, 0f, 0f, false, true); bodyAttackActive = false; yield break; }
+        { Debug.LogError("[Boss V17] " + (right ? "RIGHT" : "LEFT") + " sweep: windup pose failed.", this); yield return MoveBody(bodyHome, armReturnTime, 0f, 0f, false, true); bodyAttackActive = false; yield break; }
         bool hit = false;
         float duration = Mathf.Max(0.05f, sweepTravelTime);
         float elapsed = 0f;
@@ -740,7 +853,7 @@ public class BossController : MonoBehaviour
             float angle = Mathf.Lerp(startAngle, endAngle, Mathf.SmoothStep(0f, 1f, armProgress));
             float reach = Mathf.Lerp(1f, Mathf.Clamp(sweepMiddleReach, 0.75f, 1f), Mathf.Sin(p * Mathf.PI));
             float wristX = Mathf.Lerp(startX, endX, f);
-            float other = Mathf.Lerp(counterPose, -side * 10f, f);
+            float other = 0f; // V18: no counter-arm rotation during the sweep.
             SetArmAngles(right ? other : angle, right ? angle : other, right ? 1f : reach, right ? reach : 1f);
             // Solve the actual bent arm before positioning the body; this prevents
             // the wrist from lifting during the sweep as the elbow folds.
@@ -753,8 +866,8 @@ public class BossController : MonoBehaviour
             if (rig.TryGetPose(arm.position, out Vector2 ns, out Vector2 ne, out Vector2 nw))
             {
                 // Test the entire swept upper arm, forearm and wrist, not just the hand.
-                if (!hit && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw))
-                { player.TakeDamage(armDamage, arm.gameObject); hit = true; }
+                if (!IsAnimationTest && PlayerAlive && !hit && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw))
+                { ApplyArmDamage(arm); hit = true; }
                 ps = ns; pe = ne; pw = nw;
             }
             if (p >= 1f) break;
@@ -763,6 +876,7 @@ public class BossController : MonoBehaviour
         }
         if (CanBodyAttack) yield return FinishSweep(right, true);
         bodyAttackActive = false;
+        if (CanBodyAttack) Debug.Log("[Boss V17] Sweep completed: " + (right ? "RIGHT -> LEFT" : "LEFT -> RIGHT"), this);
     }
 
     private void GetLowSweepAngles(float side, float neutralAngle, out float startAngle, out float endAngle)
@@ -858,12 +972,13 @@ public class BossController : MonoBehaviour
         // then follow through. The arm lengths are calibrated once and never stretch.
         Vector3 home = right ? rightHome : leftHome;
         Vector2 neutralHand = arm.parent.TransformPoint(home);
-        if (!rig.TryGetPose(neutralHand, out Vector2 shoulder, out Vector2 elbow, out Vector2 wrist)) yield break;
+        if (!rig.TryGetPose(neutralHand, out Vector2 shoulder, out Vector2 elbow, out Vector2 wrist))
+        { Debug.LogError("[Boss V17] " + (right ? "RIGHT" : "LEFT") + " local sweep: neutral pose failed.", this); yield break; }
         Vector2 elbowOffset = elbow - shoulder, wristOffset = wrist - shoulder;
         Vector2 shoulderOffset = shoulder - (Vector2)transform.position;
         float neutralAngle = Mathf.Atan2(wristOffset.y, wristOffset.x) * Mathf.Rad2Deg;
         GetLowSweepAngles(side, neutralAngle, out float startAngle, out float endAngle);
-        float counterPose = -side * 30f;
+        float counterPose = 0f; // V18: keep the non-attacking arm in its authored home pose.
         float halfTravel = Mathf.Min(1f, Mathf.Max(0f, sweepBodyTravel)) * 0.5f;
         Vector3 start = SweepRootPose(startAngle, side * halfTravel, shoulderOffset, elbowOffset, wristOffset);
         bodyAttackActive = true;
@@ -871,7 +986,7 @@ public class BossController : MonoBehaviour
         yield return new WaitForSeconds(Mathf.Max(0f, sweepPoseHold));
         bool hit = false;
         if (!rig.TryGetPose(arm.position, out Vector2 ps, out Vector2 pe, out Vector2 pw))
-        { yield return ReturnBody(); bodyAttackActive = false; yield break; }
+        { Debug.LogError("[Boss V17] " + (right ? "RIGHT" : "LEFT") + " local sweep: windup pose failed.", this); yield return ReturnBody(); bodyAttackActive = false; yield break; }
         float duration = Mathf.Max(0.05f, sweepTravelTime);
         for (float t = 0f; t < duration && CanBodyAttack; t += Time.deltaTime)
         {
@@ -882,8 +997,8 @@ public class BossController : MonoBehaviour
             SetArmAngles(right ? Mathf.Lerp(counterPose, 0f, f) : angle, right ? angle : Mathf.Lerp(counterPose, 0f, f));
             if (rig.TryGetPose(arm.position, out Vector2 ns, out Vector2 ne, out Vector2 nw))
             {
-                if (!hit && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw))
-                { player.TakeDamage(armDamage, arm.gameObject); hit = true; }
+                if (!IsAnimationTest && PlayerAlive && !hit && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw))
+                { ApplyArmDamage(arm); hit = true; }
                 ps = ns; pe = ne; pw = nw;
             }
             yield return null;
@@ -892,11 +1007,12 @@ public class BossController : MonoBehaviour
         {
             transform.position = SweepRootPose(endAngle, -side * halfTravel, shoulderOffset, elbowOffset, wristOffset);
             SetArmAngles(right ? 0f : endAngle, right ? endAngle : 0f);
-            if (!hit && rig.TryGetPose(arm.position, out Vector2 ns, out Vector2 ne, out Vector2 nw)
-                && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw)) player.TakeDamage(armDamage, arm.gameObject);
+            if (!IsAnimationTest && PlayerAlive && !hit && rig.TryGetPose(arm.position, out Vector2 ns, out Vector2 ne, out Vector2 nw)
+                && SweepHits(player.transform.position, ps, pe, pw, ns, ne, nw)) ApplyArmDamage(arm);
         }
         if (CanBodyAttack) yield return FinishSweep(right, false);
         bodyAttackActive = false;
+        if (CanBodyAttack) Debug.Log("[Boss V17] Sweep completed: " + (right ? "RIGHT -> LEFT" : "LEFT -> RIGHT"), this);
     }
 
     private Vector3 SweepRootPose(float angle, float xOffset, Vector2 shoulder, Vector2 elbow, Vector2 wrist)

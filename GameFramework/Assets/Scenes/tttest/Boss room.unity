@@ -1038,6 +1038,37 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &638007577
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 638007578}
+  m_Layer: 0
+  m_Name: MineLaunchPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &638007578
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 638007577}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2, y: 2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 907949934}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &693449153
 GameObject:
   m_ObjectHideFlags: 0
@@ -1323,6 +1354,37 @@ Transform:
   - {fileID: 165384789}
   m_Father: {fileID: 907949934}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &839724514
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 839724515}
+  m_Layer: 0
+  m_Name: LeftDudDropPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &839724515
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 839724514}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &861787947
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1547,6 +1609,8 @@ Transform:
   - {fileID: 347518174}
   - {fileID: 637165041}
   - {fileID: 593663775}
+  - {fileID: 638007578}
+  - {fileID: 2101240327}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &907949935
@@ -1564,7 +1628,7 @@ MonoBehaviour:
   player: {fileID: 1678152548}
   leftArm: {fileID: 828211646}
   rightArm: {fileID: 1997146277}
-  firePoint: {fileID: 0}
+  firePoint: {fileID: 2101240327}
   phase2BossPoint: {fileID: 0}
   phase2Platforms: {fileID: 0}
   coreClosedVisual: {fileID: 971767182}
@@ -1593,16 +1657,16 @@ MonoBehaviour:
   coreHP: 180
   bombsToOpenCore: 3
   coreOpenTime: 10
-  bombPrefab: {fileID: 0}
-  homingPrefab: {fileID: 0}
-  leftDudDropPoint: {fileID: 0}
-  rightDudDropPoint: {fileID: 0}
+  bombPrefab: {fileID: 9133912846917938182, guid: 9b42ef9cf85102e48aaba1cd3286ca98, type: 3}
+  homingPrefab: {fileID: 8256914143647973745, guid: e37001930440a26489e6b5eab20bed0c, type: 3}
+  leftDudDropPoint: {fileID: 839724515}
+  rightDudDropPoint: {fileID: 1233633175}
   phase2DudDropPoint: {fileID: 0}
   bombDropHeight: 9
   attackInterval: 1.2
-  rainLeft: {fileID: 0}
-  rainRight: {fileID: 0}
-  mineLaunchPoint: {fileID: 0}
+  rainLeft: {fileID: 1384667090}
+  rainRight: {fileID: 1326319367}
+  mineLaunchPoint: {fileID: 638007578}
   mineLaunchRise: 3.5
   mineLaunchGravity: 16
   rainLanes: 9
@@ -1621,6 +1685,29 @@ MonoBehaviour:
   phase2RiseTime: 3
   armHitRadius: 2
   sweepWorldY: 0
+  slamRiseHeight: 1
+  slamRiseTime: 0.45
+  slamPeakHold: 0.12
+  slamMinimumDrop: 0.65
+  slamArmLiftAngle: 55
+  slamArmTuck: 0.9
+  slamCounterArmAngle: 10
+  slamRecoilHeight: 0.15
+  slamRecoilTime: 0.12
+  slamRecoilAngle: 8
+  slamBothFists: 1
+  slamOverheadElevation: 45
+  slamArmLead: 0.35
+  slamUpperPitch: 165
+  slamForePitch: 180
+  slamWristLift: 2.2
+  slamAboveHead: 0.25
+  slamOuterClearance: 0.8
+  slamWristShoulderGap: 0.45
+  slamReadyAngle: 65
+  slamReadyReach: 0.8
+  slamAimTravel: 1.5
+  slamRecoverySideDelay: 0.35
   leftShoulder: {fileID: 693449154}
   rightShoulder: {fileID: 2036304542}
   hoverHeight: 0.15
@@ -1637,6 +1724,18 @@ MonoBehaviour:
   sweepPoseHold: 0.22
   sweepMaxLowering: 3.5
   sweepBodyClearance: 1
+  sweepGroundSwingAngle: 12
+  sweepFinishLiftAngle: 45
+  sweepFinishLiftTime: 0.25
+  sweepArcAngle: 48
+  sweepMiddleReach: 0.82
+  sweepArmLag: 0.06
+  arenaWideSweep: 1
+  sweepLeftLimit: {fileID: 0}
+  sweepRightLimit: {fileID: 0}
+  sweepEdgePadding: 0.2
+  sweepRootCameraMargin: 2.5
+  sweepFallbackHalfWidth: 10
   normalAttackMaxHorizontalTravel: 3
   normalAttackMaxRise: 1.5
   normalAttackMaxDrop: 2
@@ -1871,6 +1970,99 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1233633174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1233633175}
+  m_Layer: 0
+  m_Name: RightDudDropPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1233633175
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1233633174}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1326319366
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1326319367}
+  m_Layer: 0
+  m_Name: RainRight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1326319367
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1326319366}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 10, y: 10, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1384667089
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1384667090}
+  m_Layer: 0
+  m_Name: RainLeft
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1384667090
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384667089}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -10, y: 10, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1427401979
 GameObject:
   m_ObjectHideFlags: 0
@@ -3283,6 +3475,37 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &2101240326
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2101240327}
+  m_Layer: 0
+  m_Name: FirePoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2101240327
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101240326}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.2, z: 0}
+  m_LocalScale: {x: 0, y: 9.2, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 907949934}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -3294,3 +3517,7 @@ SceneRoots:
   - {fileID: 1860626639}
   - {fileID: 1678152559}
   - {fileID: 907949934}
+  - {fileID: 1384667090}
+  - {fileID: 1326319367}
+  - {fileID: 839724515}
+  - {fileID: 1233633175}

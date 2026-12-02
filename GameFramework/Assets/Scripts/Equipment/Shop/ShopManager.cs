@@ -1,9 +1,13 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
 public class ShopManager : MonoBehaviour
 {
+    [Header("Shop UI")]
+    [SerializeField] private GameObject shopPanel;
+
     [Header("Shop Inventory")]
     [SerializeField] private EquipmentData[] shopItems;
 
@@ -23,6 +27,19 @@ public class ShopManager : MonoBehaviour
 
     private readonly List<ShopItemUI> spawnedItems = new();
 
+    private bool isShopOpen;
+
+    // =====================================
+    // Initialization
+    // =====================================
+
+    private void Awake()
+    {
+        // 상점 UI를 처음에는 숨김
+        if (shopPanel != null)
+            shopPanel.SetActive(false);
+    }
+
     private void Start()
     {
         if (RunManager.Instance != null)
@@ -33,6 +50,9 @@ public class ShopManager : MonoBehaviour
 
         RebuildItemList();
         RefreshShop();
+
+        // 상점 씬 진입 시 자동으로 상점 열기
+        OpenShop();
     }
 
     private void OnDestroy()
@@ -42,7 +62,58 @@ public class ShopManager : MonoBehaviour
 
         if (EquipmentManager.Instance != null)
             EquipmentManager.Instance.OnEquipmentChanged -= HandleEquipmentChanged;
+
+        // 상점이 열린 상태에서 씬이 바뀌어도 시간 복구
+        if (isShopOpen)
+            Time.timeScale = 1f;
     }
+
+    // =====================================
+    // Open / Close Shop
+    // =====================================
+
+    public void OpenShop()
+    {
+        if (shopPanel == null)
+        {
+            Debug.LogError("[ShopManager] ShopPanel이 연결되지 않았습니다.");
+            return;
+        }
+
+        shopPanel.SetActive(true);
+
+        Time.timeScale = 0f;
+
+        isShopOpen = true;
+
+        Debug.Log("[ShopManager] 상점 오픈!");
+    }
+
+    public void FinishShopping()
+    {
+        if (!isShopOpen)
+            return;
+
+        isShopOpen = false;
+
+        // 반드시 씬 이동 전에 시간 복구
+        Time.timeScale = 1f;
+
+        shopPanel.SetActive(false);
+
+        if (RunManager.Instance != null)
+        {
+            RunManager.Instance.OnShopFinished();
+        }
+        else
+        {
+            Debug.LogError("[ShopManager] RunManager를 찾을 수 없습니다.");
+        }
+    }
+
+    // =====================================
+    // Event
+    // =====================================
 
     private void HandleCurrencyChanged(int amount)
     {
@@ -104,7 +175,6 @@ public class ShopManager : MonoBehaviour
             if (data == null)
                 continue;
 
-            // 선택한 부위의 장비만 표시
             if (data.Slot != selectedSlot)
                 continue;
 
@@ -144,19 +214,16 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
-        // 재화 소비
         if (!RunManager.Instance.TrySpendCurrency(data.Price))
         {
             SetMessage("재화가 부족합니다.");
             return;
         }
 
-        // 구매한 장비 즉시 장착
         bool success = EquipmentManager.Instance.TryEquip(data);
 
         if (!success)
         {
-            // 장착 실패 시 재화 반환
             RunManager.Instance.AddCurrency(data.Price);
 
             SetMessage("장비 장착에 실패했습니다.");
@@ -200,15 +267,5 @@ public class ShopManager : MonoBehaviour
             messageText.text = message;
 
         Debug.Log($"[Shop] {message}");
-    }
-
-    // =====================================
-    // Finish Shopping
-    // =====================================
-
-    public void FinishShopping()
-    {
-        if (RunManager.Instance != null)
-            RunManager.Instance.OnShopFinished();
     }
 }

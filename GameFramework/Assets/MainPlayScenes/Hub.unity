@@ -129,7 +129,6 @@ GameObject:
   m_Component:
   - component: {fileID: 153910}
   - component: {fileID: 153912}
-  - component: {fileID: 153913}
   m_Layer: 5
   m_Name: ShopPanel
   m_TagString: Untagged
@@ -168,25 +167,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 153909}
   m_CullTransparentMesh: 1
---- !u!114 &153913
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 153909}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f2b233c806f09f749a2d33a92ef98273, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ShopManager
-  shopItems: []
-  contentRoot: {fileID: 153910}
-  itemPrefab: {fileID: 5212499369092990868, guid: 8d4226d8defe19d489391ce5b0a6bb1b, type: 3}
-  currencyText: {fileID: 2075943402}
-  selectedSlotText: {fileID: 997073212}
-  messageText: {fileID: 454356397}
-  selectedSlot: 3
 --- !u!1 &2772626
 GameObject:
   m_ObjectHideFlags: 0
@@ -434,6 +414,7 @@ RectTransform:
   - {fileID: 111840960}
   - {fileID: 910568316}
   - {fileID: 153910}
+  - {fileID: 1098334953}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -454,6 +435,37 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameFramework::GameFramework.Services.UIManager
   canvasSortOrder: 100
+--- !u!1 &29952695
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 29952697}
+  m_Layer: 0
+  m_Name: ShopManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &29952697
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 29952695}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 901.21674, y: 543.02045, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &39138377
 GameObject:
   m_ObjectHideFlags: 0
@@ -688,7 +700,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c1a92dfb31dc3644972aee9086c763f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSlotButton
-  shopManager: {fileID: 153913}
+  shopManager: {fileID: 1098334954}
   slot: 3
 --- !u!1 &65705542
 GameObject:
@@ -2096,7 +2108,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c1a92dfb31dc3644972aee9086c763f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSlotButton
-  shopManager: {fileID: 153913}
+  shopManager: {fileID: 1098334954}
   slot: 5
 --- !u!1 &290744591
 GameObject:
@@ -2508,7 +2520,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c1a92dfb31dc3644972aee9086c763f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSlotButton
-  shopManager: {fileID: 153913}
+  shopManager: {fileID: 1098334954}
   slot: 4
 --- !u!1 &383054190
 GameObject:
@@ -7149,58 +7161,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a144a9eeb091104b9e6a546f625575b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageSpawnPoint
---- !u!1 &887626436
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 887626438}
-  - component: {fileID: 887626437}
-  m_Layer: 0
-  m_Name: ShopManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &887626437
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 887626436}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f2b233c806f09f749a2d33a92ef98273, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ShopManager
-  shopItems:
-  - {fileID: 0}
-  contentRoot: {fileID: 0}
-  itemPrefab: {fileID: 0}
-  currencyText: {fileID: 0}
-  selectedSlotText: {fileID: 0}
-  messageText: {fileID: 0}
-  selectedSlot: 3
---- !u!4 &887626438
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 887626436}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 62.49355, y: 0.99528, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &890991758
 GameObject:
   m_ObjectHideFlags: 0
@@ -8661,7 +8621,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c1a92dfb31dc3644972aee9086c763f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSlotButton
-  shopManager: {fileID: 153913}
+  shopManager: {fileID: 1098334954}
   slot: 0
 --- !u!1 &1047111301
 GameObject:
@@ -9381,6 +9341,63 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilityController
   abilityBindings: []
+--- !u!1 &1098334952
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1098334953}
+  - component: {fileID: 1098334954}
+  m_Layer: 5
+  m_Name: ShopManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1098334953
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1098334952}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3540652}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1098334954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1098334952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2b233c806f09f749a2d33a92ef98273, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShopManager
+  shopPanel: {fileID: 153909}
+  shopItems:
+  - {fileID: 11400000, guid: 7ecface4ed5e7d1428fe7f3613c02430, type: 2}
+  contentRoot: {fileID: 1932884481}
+  itemPrefab: {fileID: 5212499369092990868, guid: 8d4226d8defe19d489391ce5b0a6bb1b, type: 3}
+  currencyText: {fileID: 2075943402}
+  selectedSlotText: {fileID: 997073212}
+  messageText: {fileID: 454356397}
+  selectedSlot: 3
 --- !u!1 &1104237668
 GameObject:
   m_ObjectHideFlags: 0
@@ -10929,7 +10946,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c1a92dfb31dc3644972aee9086c763f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSlotButton
-  shopManager: {fileID: 153913}
+  shopManager: {fileID: 1098334954}
   slot: 2
 --- !u!1 &1332524548
 GameObject:
@@ -12930,7 +12947,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1611545546}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1098334954}
+        m_TargetAssemblyTypeName: ShopManager, Assembly-CSharp
+        m_MethodName: FinishShopping
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1611545546
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15994,7 +16023,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c1a92dfb31dc3644972aee9086c763f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSlotButton
-  shopManager: {fileID: 153913}
+  shopManager: {fileID: 1098334954}
   slot: 1
 --- !u!1 &1942061417
 GameObject:
@@ -17563,4 +17592,4 @@ SceneRoots:
   - {fileID: 1276705172}
   - {fileID: 446230034}
   - {fileID: 1199598225}
-  - {fileID: 887626438}
+  - {fileID: 29952697}

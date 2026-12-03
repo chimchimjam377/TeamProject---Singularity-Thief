@@ -1,7 +1,9 @@
-
+using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
 
 public class ShopManager : MonoBehaviour
 {
@@ -48,11 +50,7 @@ public class ShopManager : MonoBehaviour
         if (EquipmentManager.Instance != null)
             EquipmentManager.Instance.OnEquipmentChanged += HandleEquipmentChanged;
 
-        RebuildItemList();
-        RefreshShop();
-
-        // 상점 씬 진입 시 자동으로 상점 열기
-        OpenShop();
+        
     }
 
     private void OnDestroy()
@@ -96,19 +94,11 @@ public class ShopManager : MonoBehaviour
 
         isShopOpen = false;
 
-        // 반드시 씬 이동 전에 시간 복구
         Time.timeScale = 1f;
-
         shopPanel.SetActive(false);
 
         if (RunManager.Instance != null)
-        {
             RunManager.Instance.OnShopFinished();
-        }
-        else
-        {
-            Debug.LogError("[ShopManager] RunManager를 찾을 수 없습니다.");
-        }
     }
 
     // =====================================
@@ -267,5 +257,62 @@ public class ShopManager : MonoBehaviour
             messageText.text = message;
 
         Debug.Log($"[Shop] {message}");
+    }
+
+
+    // ShopManager가 살아 있는 동안 씬 변경 감지
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+    }
+
+    // 씬이 변경될 때 실행
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        StartCoroutine(ApplyShopState());
+    }
+
+    // 현재 런 페이즈에 따라 상점 UI 표시 여부 결정
+    private IEnumerator ApplyShopState()
+    {
+        // RunManager의 씬 로드 처리가 끝날 때까지 대기
+        yield return null;
+
+        if (shopPanel == null)
+        {
+            Debug.LogError("[ShopManager] ShopPanel 연결이 필요합니다.");
+            yield break;
+        }
+
+        bool shouldOpen =
+            RunManager.Instance != null &&
+            RunManager.Instance.CurrentPhase == RunPhase.Shop;
+
+        if (shouldOpen)
+        {
+            RebuildItemList();
+            RefreshShop();
+
+            // 상점 열기
+            OpenShop();
+        }
+        else
+        {
+            // 상점이 아닌 씬에서는 UI 숨기기
+            shopPanel.SetActive(false);
+
+            // 이전에 상점이 열려 있었다면 시간 복구
+            if (isShopOpen)
+                Time.timeScale = 1f;
+
+            isShopOpen = false;
+
+            Debug.Log("[ShopManager] 상점 UI 숨김!");
+        }
     }
 }

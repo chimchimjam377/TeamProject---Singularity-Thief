@@ -1,10 +1,22 @@
+
 using UnityEngine;
 
 public class HubStartTrigger : MonoBehaviour
 {
-    [Header("UI Controller")]
-    [SerializeField]
     private HubOperationUIController operationUI;
+
+    private void Start()
+    {
+        // 영구 Canvas에 있는 UI Controller 검색
+        operationUI = FindFirstObjectByType<HubOperationUIController>();
+
+        if (operationUI == null)
+        {
+            Debug.LogError(
+                "[HubStartTrigger] HubOperationUIController를 찾을 수 없습니다."
+            );
+        }
+    }
 
     private void OnTriggerExit2D(Collider2D other)
     {
@@ -13,7 +25,12 @@ public class HubStartTrigger : MonoBehaviour
 
         if (operationUI == null)
         {
-            Debug.LogError("HubOperationUIController가 연결되지 않았습니다.");
+            operationUI = FindFirstObjectByType<HubOperationUIController>();
+        }
+
+        if (operationUI == null)
+        {
+            Debug.LogError("HubOperationUIController를 찾을 수 없습니다.");
             return;
         }
 

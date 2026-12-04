@@ -61,7 +61,7 @@ MonoBehaviour:
       \uB9D0\uC785\uB2C8\uB2E4. "
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -80,7 +80,7 @@ MonoBehaviour:
       \uD558\uAE30 \uC2DC\uC791\uD569\uB2C8\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -100,7 +100,7 @@ MonoBehaviour:
       \uC788\uB358 \uC790\uB294 \uAC1C\uAC00 \uC544\uB2CC\uAC00\uC694..?"
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -116,7 +116,7 @@ MonoBehaviour:
       \uC2AC\uD37C \uD569\uB2C8\uB2E4.."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
     nextSceneName: 
   - stepType: 3
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -146,7 +146,7 @@ MonoBehaviour:
     dialogueText: "\uC74C... \uB2F9\uD669 \uC2A4\uB7EC\uC6CC\uC9C4\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
     nextSceneName: 
   - stepType: 6
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -162,4 +162,4 @@ MonoBehaviour:
     hasSpeakerCharacter: 0
     speakerSlot: 0
     typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
-    nextSceneName: Tutorial001
+    nextSceneName: Hub

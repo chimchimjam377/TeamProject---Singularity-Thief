@@ -1,5 +1,7 @@
+
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class StoryManager : MonoBehaviour
 {
@@ -11,6 +13,9 @@ public class StoryManager : MonoBehaviour
 
     [Header("자동 재생")]
     [SerializeField] private bool playOnSceneStart = true;
+
+    [Header("저장 데이터")]
+    [SerializeField] private string storyId;
 
     private StoryData currentStory;
 
@@ -33,9 +38,6 @@ public class StoryManager : MonoBehaviour
         }
     }
 
-    
-
-
     private void Update()
     {
         if (!isPlaying || !waitingForInput)
@@ -52,7 +54,7 @@ public class StoryManager : MonoBehaviour
         }
     }
 
-
+    // Inspector에 연결된 스토리 실행
     public void PlayAssignedStory()
     {
         if (storyData == null)
@@ -61,7 +63,71 @@ public class StoryManager : MonoBehaviour
             return;
         }
 
+        // 이미 완료한 스토리인지 확인
+        if (HasCompletedAssignedStory())
+        {
+            SkipCompletedStory();
+            return;
+        }
+
         PlayStory(storyData);
+    }
+
+    // 이미 완료한 스토리인지 확인
+    private bool HasCompletedAssignedStory()
+    {
+        if (string.IsNullOrWhiteSpace(storyId))
+        {
+            Debug.LogWarning("스토리 ID가 설정되지 않았습니다.");
+            return false;
+        }
+
+        if (SaveManager.Instance == null)
+        {
+            Debug.LogWarning("SaveManager를 찾을 수 없습니다.");
+            return false;
+        }
+
+        return SaveManager.Instance.HasCompletedStory(storyId);
+    }
+
+    // 완료한 스토리 건너뛰기
+    private void SkipCompletedStory()
+    {
+        Debug.Log($"이미 완료한 스토리입니다. 건너뜁니다: {storyId}");
+
+        if (storyUI != null)
+            storyUI.Close();
+
+        string nextSceneName = GetNextSceneName();
+
+        if (!string.IsNullOrEmpty(nextSceneName))
+        {
+            SceneManager.LoadScene(nextSceneName);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "완료된 스토리의 다음 씬이 지정되지 않았습니다."
+            );
+        }
+    }
+
+    // StoryData에서 다음 씬 이름 찾기
+    private string GetNextSceneName()
+    {
+        if (storyData == null || storyData.Steps == null)
+            return null;
+
+        foreach (StoryStep step in storyData.Steps)
+        {
+            if (step.StepType == StoryStepType.EndStory)
+            {
+                return step.NextSceneName;
+            }
+        }
+
+        return null;
     }
 
     // 스토리 시작
@@ -110,7 +176,6 @@ public class StoryManager : MonoBehaviour
             return;
         }
 
-        // 타이핑이 끝난 상태라면 다음 명령 실행
         waitingForInput = false;
 
         ExecuteNextStep();
@@ -186,20 +251,46 @@ public class StoryManager : MonoBehaviour
                     return;
 
                 case StoryStepType.EndStory:
+
                     EndStory(step.NextSceneName);
+
                     return;
             }
         }
 
-        // 더 이상 실행할 명령이 없으면 종료
-        FinishStory();
+        // 모든 명령 실행 완료
+        FinishStory(true);
+    }
+
+    // 현재 스토리 완료 기록
+    private void MarkCurrentStoryCompleted()
+    {
+        // Inspector에 지정된 스토리만 기록
+        if (currentStory != storyData)
+            return;
+
+        if (SaveManager.Instance == null)
+        {
+            Debug.LogError("SaveManager가 없어 스토리를 저장하지 못했습니다.");
+            return;
+        }
+
+        SaveManager.Instance.MarkStoryCompleted(storyId);
+
+        Debug.Log($"스토리 완료 저장: {storyId}");
     }
 
     // 스토리 종료
-    private void FinishStory()
+    private void FinishStory(bool completed)
     {
         if (!isPlaying)
             return;
+
+        // 정상 완료인 경우에만 저장
+        if (completed)
+        {
+            MarkCurrentStoryCompleted();
+        }
 
         isPlaying = false;
         waitingForInput = false;
@@ -217,23 +308,27 @@ public class StoryManager : MonoBehaviour
     // 강제 종료
     public void StopStory()
     {
-        FinishStory();
+        // 강제 종료는 완료 기록을 남기지 않음
+        FinishStory(false);
     }
 
-
-
+    // 지정된 다음 씬으로 이동
     private void EndStory(string nextSceneName)
     {
+        // 씬 이동 전에 완료 기록
+        MarkCurrentStoryCompleted();
+
         isPlaying = false;
         waitingForInput = false;
 
-        // 스토리 UI 종료
         storyUI.Close();
 
-        // 다음 씬이 지정되어 있다면 이동
+        currentStory = null;
+        onStoryFinished = null;
+
         if (!string.IsNullOrEmpty(nextSceneName))
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene(nextSceneName);
+            SceneManager.LoadScene(nextSceneName);
         }
     }
 }

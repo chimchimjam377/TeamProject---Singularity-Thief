@@ -6,6 +6,9 @@ public class BossBombCarrier : MonoBehaviour
     [SerializeField] private Transform holdPoint;
     [SerializeField] private float pickupRange = 2f;
     [SerializeField] private Behaviour[] disableWhileGrabbed;
+    [Header("Bomb throw diagnostics")]
+    [SerializeField] private Camera aimCamera;
+    [SerializeField] private bool logBombInput = true;
     private BossBomb held;
     private Rigidbody2D rb;
     private Transform grabPoint;
@@ -16,32 +19,69 @@ public class BossBombCarrier : MonoBehaviour
     private void Awake() { rb = GetComponent<Rigidbody2D>(); }
     private void Update()
     {
+        bool pickupPressed = Input.GetKeyDown(KeyCode.F);
+        bool throwPressed = Input.GetKeyDown(KeyCode.G);
         if (grabbed)
         {
             if (!grabPoint) { EndGrab(); return; }
             rb.position = grabPoint.position;
+            if (pickupPressed || throwPressed) Log("Blocked: player is grabbed.");
             return;
         }
-        if (Input.GetKeyDown(KeyCode.F) && !held && holdPoint)
+        if (pickupPressed)
         {
-            BossBomb closest = null;
-            float best = pickupRange;
-            foreach (BossBomb bomb in FindObjectsByType<BossBomb>(FindObjectsSortMode.None))
+            if (held) Log("F: already holding a bomb.");
+            else if (!holdPoint) Debug.LogWarning("[BombCarrier] F: Hold Point not assigned.", this);
+            else
             {
-                if (!bomb.CanPickUp) continue;
-                float distance = Vector2.Distance(transform.position, bomb.transform.position);
-                if (distance <= best) { closest = bomb; best = distance; }
+                BossBomb closest = null;
+                float best = pickupRange;
+                foreach (BossBomb bomb in FindObjectsByType<BossBomb>(FindObjectsSortMode.None))
+                {
+                    if (!bomb.CanPickUp) continue;
+                    float distance = Vector2.Distance(transform.position, bomb.transform.position);
+                    if (distance <= best) { closest = bomb; best = distance; }
+                }
+                if (closest && closest.PickUp(holdPoint))
+                {
+                    held = closest;
+                    Log("F: picked up dud.");
+                }
+                else Log("F: no ready dud within Pickup Range.");
             }
-            if (closest && closest.PickUp(holdPoint)) held = closest;
         }
-        if (Input.GetKeyDown(KeyCode.G) && held)
+        if (throwPressed)
         {
-            Camera cam = Camera.main;
-            if (!cam) return;
-            Vector2 direction = (Vector2)cam.ScreenToWorldPoint(Input.mousePosition) - (Vector2)holdPoint.position;
+            if (!held) { Log("G: no held bomb."); return; }
+            if (!holdPoint) { Debug.LogWarning("[BombCarrier] G: Hold Point missing.", this); return; }
+            Camera cam = aimCamera && aimCamera.isActiveAndEnabled ? aimCamera : Camera.main;
+            if (!cam)
+            {
+                Camera[] cameras = Camera.allCameras;
+                if (cameras.Length == 1) cam = cameras[0];
+            }
+            if (!cam)
+            {
+                Debug.LogWarning("[BombCarrier] G: no unambiguous aim camera. Assign Aim Camera or set MainCamera tag.", this);
+                return;
+            }
+            Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+            Plane plane = new Plane(Vector3.forward, holdPoint.position);
+            if (!plane.Raycast(ray, out float distance))
+            {
+                Debug.LogWarning("[BombCarrier] G: camera ray does not intersect gameplay plane.", this);
+                return;
+            }
+            Vector2 direction = (Vector2)(ray.GetPoint(distance) - holdPoint.position);
+            if (direction.sqrMagnitude < 0.001f) { Log("G: aim away from Hold Point."); return; }
             held.Throw(direction);
             held = null;
+            Log("G: thrown toward " + direction.normalized);
         }
+    }
+    private void Log(string message)
+    {
+        if (logBombInput) Debug.Log("[BombCarrier] " + message, this);
     }
     public bool BeginGrab(Transform point)
     {

@@ -564,7 +564,7 @@ GameObject:
   - component: {fileID: 323409087}
   - component: {fileID: 323409089}
   - component: {fileID: 323409088}
-  m_Layer: 0
+  m_Layer: 12
   m_Name: Core
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -601,7 +601,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossDamageReceiver
   boss: {fileID: 907949935}
-  isCore: 0
+  isCore: 1
 --- !u!61 &323409089
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -2124,7 +2124,6 @@ Transform:
   - {fileID: 593663775}
   - {fileID: 638007578}
   - {fileID: 2101240327}
-  - {fileID: 1875926185}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &907949935
@@ -2168,9 +2167,23 @@ MonoBehaviour:
   stunTime: 8
   laserRetryDelay: 5
   overloadDamage: 30
-  coreHP: 149
+  testAutoPhase2AfterOverload: 0
+  testPhase2Delay: 1
+  coreHP: 180
   bombsToOpenCore: 3
   coreOpenTime: 10
+  phase2IntroTime: 3
+  phase2FirstDudDelay: 10
+  phase2DudInterval: 3
+  phase2HorizontalMove: 1.7
+  phase2VerticalMove: 0.25
+  phase2MovePeriod: 5
+  deathGround: {fileID: 0}
+  deathTiltAngle: -28
+  deathPowerOffTime: 0.3
+  deathFallTime: 1.25
+  deathSideDrift: 0.35
+  deathExitMargin: 1.5
   bombPrefab: {fileID: 9133912846917938182, guid: 9b42ef9cf85102e48aaba1cd3286ca98, type: 3}
   homingPrefab: {fileID: 8256914143647973745, guid: e37001930440a26489e6b5eab20bed0c, type: 3}
   leftDudDropPoint: {fileID: 839724515}
@@ -2405,7 +2418,7 @@ GameObject:
   m_Component:
   - component: {fileID: 971767183}
   - component: {fileID: 971767184}
-  m_Layer: 0
+  m_Layer: 12
   m_Name: CoreClosedVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3305,7 +3318,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1474342968}
   - component: {fileID: 1474342969}
-  m_Layer: 0
+  m_Layer: 12
   m_Name: CoreOpenVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3580,7 +3593,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.7103251, y: 2.0379071}
+  m_Size: {x: 4, y: 4}
   m_EdgeRadius: 0
 --- !u!4 &1655982307
 Transform:
@@ -3976,13 +3989,13 @@ Transform:
   m_GameObject: {fileID: 1875926184}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -4.73513, y: -1.47841, z: 0}
+  m_LocalPosition: {x: -4.73513, y: 3.52159, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2018537347}
   - {fileID: 974845491}
-  m_Father: {fileID: 907949934}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1997146276
 GameObject:
@@ -4785,3 +4798,4 @@ SceneRoots:
   - {fileID: 738363021}
   - {fileID: 2127260300}
   - {fileID: 1816221290}
+  - {fileID: 1875926185}

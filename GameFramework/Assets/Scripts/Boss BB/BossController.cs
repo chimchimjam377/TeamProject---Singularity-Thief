@@ -43,6 +43,13 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] private float phase2HorizontalMove = 1.7f;
     [SerializeField, Min(0f)] private float phase2VerticalMove = 0.25f;
     [SerializeField, Min(0.1f)] private float phase2MovePeriod = 5f;
+    [Header("Death animation - fall through floor")]
+    [SerializeField] private Collider2D deathGround;
+    [SerializeField, Range(-60f, 60f)] private float deathTiltAngle = -28f;
+    [SerializeField, Min(0f)] private float deathPowerOffTime = 0.3f;
+    [SerializeField, Min(0.01f)] private float deathFallTime = 1.25f;
+    [SerializeField, Min(0f)] private float deathSideDrift = 0.35f;
+    [SerializeField, Min(0.1f)] private float deathExitMargin = 1.5f;
     [Header("Attack prefabs / drop points")]
     [SerializeField] private BossBomb bombPrefab;
     [SerializeField] private BossHomingBullet homingPrefab;
@@ -240,24 +247,45 @@ public class BossController : MonoBehaviour
 
     public void TakePartDamage(int damage, bool isCore)
     {
-        if (damage <= 0 || !PlayerAlive) return;
+        Debug.Log($"[Boss Hit] Damage={damage}, Part={(isCore ? "Core" : "Body")}, State={State}", this);
+        if (damage <= 0 || !PlayerAlive)
+        {
+            Debug.Log($"[Boss Blocked] Damage={damage}, PlayerAlive={PlayerAlive}", this);
+            return;
+        }
         if (State == BossState.Phase2)
         {
-            if (!isCore || !coreOpen) return;
+            if (!isCore || !coreOpen)
+            {
+                Debug.Log($"[Boss Blocked] Phase2: IsCore={isCore}, CoreOpen={coreOpen}", this);
+                return;
+            }
             currentCoreHP = Mathf.Max(0, currentCoreHP - damage);
-            Debug.Log($"Core HP: {currentCoreHP}/{coreHP}");
+            Debug.Log($"Core HP: {currentCoreHP}/{coreHP}", this);
             if (currentCoreHP == 0) Defeat();
             return;
         }
-        if (isCore || State == BossState.Dead || State == BossState.ChargingLaser || State == BossState.Transition) return;
+        if (isCore || State == BossState.Dead || State == BossState.ChargingLaser || State == BossState.Transition)
+        {
+            Debug.Log($"[Boss Blocked] IsCore={isCore}, State={State}", this);
+            return;
+        }
         if (State == BossState.Phase1 && !hasOverloaded)
         {
+            int before = hp;
             hp = Mathf.Max(laserThreshold, hp - damage);
+            Debug.Log($"[Boss HP] {before} -> {hp}/{phase1HP} (actual damage: {before - hp})", this);
         }
         else if (State == BossState.Stunned)
         {
+            int before = hp;
             hp = Mathf.Max(0, hp - damage);
+            Debug.Log($"[Boss HP] {before} -> {hp}/{phase1HP} (actual damage: {before - hp})", this);
             if (hp <= phase2Threshold) EnterPhase2();
+        }
+        else
+        {
+            Debug.Log($"[Boss Blocked] State={State}, HasOverloaded={hasOverloaded}", this);
         }
     }
 
@@ -487,8 +515,10 @@ public class BossController : MonoBehaviour
 
     private void Defeat()
     {
+        if (State == BossState.Dead) return;
         State = BossState.Dead;
         coreOpen = false;
+        bodyAttackActive = false;
         if (carrier) carrier.EndGrab();
         ClearDepthSlam();
         StopAllCoroutines();
@@ -496,8 +526,99 @@ public class BossController : MonoBehaviour
         HideLaserBeam();
         foreach (var bullet in FindObjectsByType<BossHomingBullet>(FindObjectsSortMode.None)) Destroy(bullet.gameObject);
         foreach (var bomb in FindObjectsByType<BossBomb>(FindObjectsSortMode.None)) Destroy(bomb.gameObject);
+        // The dead boss can no longer damage or block the player.
+        foreach (var col in GetComponentsInChildren<Collider2D>(true))
+        {
+            if (phase2Platforms && (col.transform == phase2Platforms.transform ||
+                col.transform.IsChildOf(phase2Platforms.transform))) continue;
+            col.enabled = false;
+        }
+        // Disable physics on the defeated body; the fall is animated, not a collision.
+        foreach (var body in GetComponentsInChildren<Rigidbody2D>(true))
+        {
+            if (phase2Platforms && (body.transform == phase2Platforms.transform ||
+                body.transform.IsChildOf(phase2Platforms.transform))) continue;
+            body.simulated = false;
+        }
+        // Stop optional cosmetic bobbing so it cannot override the fall.
+        var visualMotion = GetComponent("BossVisualMotion") as Behaviour;
+        if (visualMotion) visualMotion.enabled = false;
         Debug.Log("BOSS DEFEATED");
+        StartCoroutine(DeathFall());
+    }
+
+    private IEnumerator DeathFall()
+    {
+        Vector3 start = transform.position;
+        Quaternion startRotation = transform.rotation;
+        float tilt = deathTiltAngle;
+        float drift = -Mathf.Sign(tilt) * Mathf.Max(0f, deathSideDrift);
+        if (Mathf.Approximately(tilt, 0f)) drift = 0f;
+        float off = Mathf.Max(0f, deathPowerOffTime);
+        float fall = Mathf.Max(0.01f, deathFallTime);
+        Quaternion endRotation = startRotation * Quaternion.Euler(0f, 0f, tilt);
+
+        // Allow the arm rigs to finish hiding the detached arms before measuring the body.
+        yield return null;
+        SpriteRenderer[] sprites = GetComponentsInChildren<SpriteRenderer>();
+        if (!deathGround)
+        {
+            GameObject ground = GameObject.Find("Ground");
+            if (ground) deathGround = ground.GetComponent<Collider2D>();
+        }
+        Camera cam = arenaCamera ? arenaCamera : Camera.main;
+        float floorBottom = deathGround ? deathGround.bounds.min.y : sweepWorldY;
+        float exitLine = floorBottom - 2f;
+        if (cam && cam.orthographic)
+            exitLine = Mathf.Min(exitLine, cam.transform.position.y - cam.orthographicSize);
+
+        // Measure the top of the tilted silhouette, not its pivot. The entire body
+        // must pass below the floor and the bottom edge of the fixed arena camera.
+        transform.rotation = endRotation;
+        float topOffset = 0f;
+        foreach (var sr in sprites)
+        {
+            if (!sr || !sr.enabled || !sr.gameObject.activeInHierarchy || !sr.sprite) continue;
+            if (phase2Platforms && (sr.transform == phase2Platforms.transform ||
+                sr.transform.IsChildOf(phase2Platforms.transform))) continue;
+            topOffset = Mathf.Max(topOffset, sr.bounds.max.y - start.y);
+        }
+        transform.rotation = startRotation;
+        Vector3 end = start + Vector3.right * drift;
+        end.y = Mathf.Min(start.y - 1f, exitLine - topOffset - Mathf.Max(0.1f, deathExitMargin));
+
+        // Lose power and lean slightly, then accelerate continuously through the floor.
+        for (float t = 0f; t < off; t += Time.deltaTime)
+        {
+            float p = Mathf.SmoothStep(0f, 1f, t / off);
+            transform.rotation = startRotation * Quaternion.Euler(0f, 0f, tilt * 0.3f * p);
+            yield return null;
+        }
+        for (float t = 0f; t < fall; t += Time.deltaTime)
+        {
+            float p = Mathf.Clamp01(t / fall);
+            float q = p * p;
+            transform.position = Vector3.Lerp(start, end, q);
+            transform.rotation = startRotation * Quaternion.Euler(0f, 0f,
+                Mathf.Lerp(tilt * 0.3f, tilt, Mathf.SmoothStep(0f, 1f, p)));
+            yield return null;
+        }
+        transform.position = end;
+        transform.rotation = endRotation;
+        Debug.Log("Boss death animation finished: fell below arena", this);
         gameObject.SetActive(false);
+    }
+
+    [ContextMenu("Test Phase 2 Death (Play Mode)")]
+    private void TestPhase2Death()
+    {
+        if (!Application.isPlaying || State != BossState.Phase2)
+        {
+            Debug.LogWarning("Death test is only available during Phase 2 in Play Mode.", this);
+            return;
+        }
+        currentCoreHP = 0;
+        Defeat();
     }
 
     private IEnumerator AttackLoop()

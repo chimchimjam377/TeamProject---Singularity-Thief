@@ -30,9 +30,19 @@ public class BossController : MonoBehaviour
     [SerializeField] private int laserThreshold = 180, phase2Threshold = 80;
     [SerializeField] private float laserChargeTime = 12f, stunTime = 8f, laserRetryDelay = 5f;
     [SerializeField] private int overloadDamage = 30;
+    [Header("Phase 2 quick test")]
+    [SerializeField] private bool testAutoPhase2AfterOverload = false;
+    [SerializeField] private float testPhase2Delay = 1f;
     [Header("Phase 2 (test values)")]
     [SerializeField] private int coreHP = 180, bombsToOpenCore = 3;
     [SerializeField] private float coreOpenTime = 10f;
+    [Header("Phase 2 - movement and delayed duds")]
+    [SerializeField, Min(0f)] private float phase2IntroTime = 3f;
+    [SerializeField, Min(0f)] private float phase2FirstDudDelay = 10f;
+    [SerializeField, Min(0.1f)] private float phase2DudInterval = 3f;
+    [SerializeField, Min(0f)] private float phase2HorizontalMove = 1.7f;
+    [SerializeField, Min(0f)] private float phase2VerticalMove = 0.25f;
+    [SerializeField, Min(0.1f)] private float phase2MovePeriod = 5f;
     [Header("Attack prefabs / drop points")]
     [SerializeField] private BossBomb bombPrefab;
     [SerializeField] private BossHomingBullet homingPrefab;
@@ -125,6 +135,8 @@ public class BossController : MonoBehaviour
     private float leftAngle, rightAngle;
     private float leftReach = 1f, rightReach = 1f;
     private Vector3 phase2Home;
+    private float phase2StartedAt, nextPhase2DudTime;
+    private int phase2Pattern;
     private int hp, currentCoreHP, chains, coreBombHits, dudCounter;
     private bool hasOverloaded, coreOpen;
     private float nextLaserTime, coreCloseTime;
@@ -209,6 +221,11 @@ public class BossController : MonoBehaviour
     {
         if (!PlayerAlive && !IsAnimationTest) return;
         UpdateHover();
+        if (State == BossState.Phase2 && PlayerAlive && Time.time >= nextPhase2DudTime)
+        {
+            nextPhase2DudTime = Time.time + Mathf.Max(0.1f, phase2DudInterval);
+            SpawnDud();
+        }
         if (!IsAnimationTest && State == BossState.Phase1 && !bodyAttackActive && hp <= laserThreshold && Time.time >= nextLaserTime)
             StartCoroutine(LaserRoutine());
         if (State == BossState.Phase2 && coreOpen && Time.time >= coreCloseTime)
@@ -329,6 +346,17 @@ public class BossController : MonoBehaviour
             hasOverloaded = true;
             hp = Mathf.Max(phase2Threshold + 1, hp - Mathf.Max(0, overloadDamage));
             Debug.Log("Boss ascent stopped by two chains / overloaded");
+            if (testAutoPhase2AfterOverload)
+            {
+                yield return new WaitForSeconds(Mathf.Max(0f, testPhase2Delay));
+                if (State == BossState.Stunned && PlayerAlive)
+                {
+                    hp = Mathf.Min(hp, Mathf.Max(0, phase2Threshold));
+                    Debug.Log("[Boss test] Automatic phase 2 after overload");
+                    EnterPhase2();
+                    yield break;
+                }
+            }
             yield return new WaitForSeconds(stunTime);
             if (State == BossState.Stunned)
             {
@@ -445,6 +473,10 @@ public class BossController : MonoBehaviour
         }
         transform.position = end;
         phase2Home = end;
+        phase2StartedAt = Time.time;
+        nextPhase2DudTime = phase2StartedAt + Mathf.Max(phase2IntroTime, phase2FirstDudDelay);
+        phase2Pattern = 0;
+        bodyAttackActive = false;
         State = BossState.Phase2;
         coreOpen = false;
         coreBombHits = 0;
@@ -489,9 +521,15 @@ public class BossController : MonoBehaviour
             }
             if (State == BossState.Phase2)
             {
-                // Alternate so bombs continue to be available.
-                if (pattern++ % 2 == 0) yield return BombVolley();
-                else yield return HomingVolley();
+                // Intro: let the player see the detached platforms and boss movement.
+                if (Time.time - phase2StartedAt < Mathf.Max(0f, phase2IntroTime))
+                {
+                    yield return null;
+                    continue;
+                }
+                // Duds have their own delayed schedule in Update. Normal mines remain dangerous.
+                if (phase2Pattern++ % 2 == 0) yield return HomingVolley();
+                else yield return BombVolley();
             }
             else
             {
@@ -516,16 +554,17 @@ public class BossController : MonoBehaviour
     private IEnumerator BombVolley()
     {
         // Scatter across the arena, leaving two adjacent lanes empty per volley wave.
-        for (int wave = 0; wave < Mathf.Max(1, rainWaves) && Attacking; wave++)
+        BossState attackPhase = State;
+        for (int wave = 0; wave < Mathf.Max(1, rainWaves) && Attacking && State == attackPhase; wave++)
         {
             int lanes = Mathf.Max(3, rainLanes);
             int gap = Random.Range(0, lanes - 1);
             var choices = new System.Collections.Generic.List<int>();
             for (int i = 0; i < lanes; i++) if (i != gap && i != gap + 1) choices.Add(i);
             int count = Mathf.Min(Mathf.Max(1, minesPerWave), choices.Count);
-            if (++rainWaveCounter % Mathf.Max(1, wavesPerDud) == 0 || (wave == 0 && State == BossState.Phase2))
+            if (attackPhase == BossState.Phase1 && ++rainWaveCounter % Mathf.Max(1, wavesPerDud) == 0)
                 SpawnDud();
-            for (int i = 0; i < count && Attacking; i++)
+            for (int i = 0; i < count && Attacking && State == attackPhase; i++)
             {
                 int pick = Random.Range(0, choices.Count);
                 SpawnRainMine(choices[pick]); choices.RemoveAt(pick);
@@ -570,7 +609,8 @@ public class BossController : MonoBehaviour
 
     private IEnumerator HomingVolley()
     {
-        for (int i = 0; i < 3 && Attacking; i++)
+        BossState attackPhase = State;
+        for (int i = 0; i < 3 && Attacking && State == attackPhase; i++)
         {
             SpawnHoming();
             yield return new WaitForSeconds(0.35f);
@@ -1147,8 +1187,13 @@ public class BossController : MonoBehaviour
     private void UpdateHover()
     {
         if (bodyAttackActive || State == BossState.Transition || State == BossState.Dead) return;
+        if (State == BossState.Phase2)
+        {
+            UpdatePhase2Movement();
+            return;
+        }
         float wave = Time.time * Mathf.Max(0f, hoverFrequency) * Mathf.PI * 2f;
-        Vector3 home = State == BossState.Phase2 ? phase2Home : bodyHome;
+        Vector3 home = bodyHome;
         float y = Mathf.Sin(wave) * hoverHeight;
         if (State == BossState.Stunned) y = -stunnedDrop + y * 0.2f;
         float blend = 1f - Mathf.Exp(-7f * Time.deltaTime);
@@ -1157,6 +1202,40 @@ public class BossController : MonoBehaviour
             SetArmAngles(Mathf.Lerp(leftAngle, Mathf.Sin(wave + 0.8f) * idleArmAngle, blend),
                          Mathf.Lerp(rightAngle, -Mathf.Sin(wave + 1.5f) * idleArmAngle, blend));
         else if (State != BossState.Phase2) SetArmAngles(Mathf.Lerp(leftAngle, 0f, blend), Mathf.Lerp(rightAngle, 0f, blend));
+    }
+
+    private void UpdatePhase2Movement()
+    {
+        float elapsed = Mathf.Max(0f, Time.time - phase2StartedAt);
+        float wave = elapsed * Mathf.PI * 2f / Mathf.Max(0.1f, phase2MovePeriod);
+        float easeIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / 1f));
+        // Return to the center while the core is open, so melee attacks remain practical.
+        float amount = coreOpen ? 0f : easeIn;
+        Vector3 target = phase2Home + new Vector3(
+            Mathf.Sin(wave) * Mathf.Max(0f, phase2HorizontalMove) * amount,
+            Mathf.Sin(wave * 2f) * Mathf.Max(0f, phase2VerticalMove) * amount, 0f);
+        // Only constrain the additional drift; keep the authored Phase2BossPoint as the home.
+        if (arenaCamera && arenaCamera.orthographic)
+        {
+            Vector2 low = Vector2.zero, high = Vector2.zero;
+            foreach (var sr in GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!sr.enabled || !sr.sprite) continue;
+                low = Vector2.Min(low, (Vector2)(sr.bounds.min - transform.position));
+                high = Vector2.Max(high, (Vector2)(sr.bounds.max - transform.position));
+            }
+            Vector3 cam = arenaCamera.transform.position;
+            float h = arenaCamera.orthographicSize, w = h * arenaCamera.aspect;
+            float margin = Mathf.Max(0f, normalAttackCameraMargin);
+            target.x = Mathf.Clamp(target.x,
+                Mathf.Min(phase2Home.x, cam.x - w + margin - low.x),
+                Mathf.Max(phase2Home.x, cam.x + w - margin - high.x));
+            target.y = Mathf.Clamp(target.y,
+                Mathf.Min(phase2Home.y, cam.y - h + margin - low.y),
+                Mathf.Max(phase2Home.y, cam.y + h - margin - high.y));
+        }
+        float blend = 1f - Mathf.Exp(-5f * Time.deltaTime);
+        transform.position = Vector3.Lerp(transform.position, target, blend);
     }
 
     private void SetArmAngles(float l, float r, float lReach = 1f, float rReach = 1f)

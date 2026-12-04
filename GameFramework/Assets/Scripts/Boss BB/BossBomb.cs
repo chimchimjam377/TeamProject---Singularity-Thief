@@ -32,6 +32,8 @@ public class BossBomb : MonoBehaviour
         rb = GetComponent<Rigidbody2D>(); col = GetComponent<Collider2D>(); col.isTrigger = true;
         if (!spriteRenderer) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         baseColor = spriteRenderer ? spriteRenderer.color : Color.white;
+        if (groundLayer.value == 0)
+            Debug.LogWarning("[BossBomb GroundFix] Ground Layer is empty. Assign the floor layer on the bomb prefab.", this);
     }
     public void Initialize(bool isDud, PlayerStats target)
     {
@@ -74,11 +76,15 @@ public class BossBomb : MonoBehaviour
             if (launched)
             {
                 rb.linearVelocity += Vector2.down * launchGravity * Time.fixedDeltaTime;
-                return;
             }
-            float speed = Mathf.Min(Mathf.Max(0.1f, maxFallSpeed), Mathf.Max(0f, -rb.linearVelocity.y) + fallAcceleration * Time.fixedDeltaTime);
-            float drift = dud ? 0f : Mathf.Sin(timer * 5f + driftPhase) * driftSpeed;
-            rb.linearVelocity = new Vector2(drift, -speed);
+            else
+            {
+                float speed = Mathf.Min(Mathf.Max(0.1f, maxFallSpeed), Mathf.Max(0f, -rb.linearVelocity.y) + fallAcceleration * Time.fixedDeltaTime);
+                float drift = dud ? 0f : Mathf.Sin(timer * 5f + driftPhase) * driftSpeed;
+                rb.linearVelocity = new Vector2(drift, -speed);
+            }
+            // Query the entire next physics step, even when trigger events are missed.
+            if (rb.linearVelocity.y <= 0f) CheckGroundAlongFall();
         }
         if (state == BombState.Held && holdPoint) rb.position = holdPoint.position;
     }
@@ -117,21 +123,72 @@ public class BossBomb : MonoBehaviour
         rb.linearVelocity = direction.normalized * throwSpeed;
         rb.angularVelocity = spinSign * spinSpeed;
     }
+    private bool IsGround(Collider2D other)
+    {
+        return other && !other.isTrigger &&
+            (groundLayer.value & (1 << other.gameObject.layer)) != 0 &&
+            !other.GetComponentInParent<BossBomb>() &&
+            !other.GetComponentInParent<PlayerStats>();
+    }
+
+    private void CheckGroundAlongFall()
+    {
+        if (!col.enabled || !rb.simulated) return;
+        Vector2 step = rb.linearVelocity * Time.fixedDeltaTime;
+        float distance = step.magnitude;
+        if (distance < 0.00001f) return;
+        Vector2 direction = step / distance;
+        Bounds bounds = col.bounds;
+        Vector2 center = bounds.center;
+        // A circular sweep matches the intended CircleCollider2D bomb.
+        float radius = Mathf.Max(0.001f, Mathf.Min(bounds.extents.x, bounds.extents.y));
+        RaycastHit2D best = default;
+        float nearest = float.PositiveInfinity;
+        foreach (RaycastHit2D hit in Physics2D.CircleCastAll(center, radius, direction, distance + 0.02f, groundLayer))
+        {
+            if (!IsGround(hit.collider) || hit.normal.y < 0.25f || hit.distance >= nearest) continue;
+            nearest = hit.distance;
+            best = hit;
+        }
+        if (!best.collider) return;
+        // Cast hits are in world space; preserve the collider's offset from the body.
+        Vector2 contactPosition = rb.position + direction * best.distance;
+        if (best.distance <= 0.0001f)
+            contactPosition.y += Mathf.Max(0f, best.collider.bounds.max.y - bounds.min.y);
+        Land(best.collider, contactPosition + Vector2.up * 0.02f);
+    }
+
+    private void Land(Collider2D ground, Vector2? contactPosition = null)
+    {
+        if (!initialized || spent || state != BombState.Falling || !IsGround(ground)) return;
+        if (rb.linearVelocity.y > 0f) return;
+        Vector2 landingPosition = contactPosition ?? (rb.position + Vector2.up *
+            (Mathf.Max(0f, ground.bounds.max.y - col.bounds.min.y) + 0.02f));
+        rb.linearVelocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.position = landingPosition;
+        transform.position = new Vector3(landingPosition.x, landingPosition.y, transform.position.z);
+        if (!dud) { Explode(true); return; }
+        state = BombState.Ready;
+        timer = 0f;
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        if (spriteRenderer) spriteRenderer.color = dudColor;
+    }
+
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        // An overlap begun while rising may only become a landing while descending.
+        if (initialized && !spent && state == BombState.Falling && IsGround(other))
+            Land(other);
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!initialized || spent || state == BombState.Held || state == BombState.Ready) return;
         if (other.GetComponentInParent<BossBomb>() || other.GetComponentInParent<PlayerStats>()) return;
-        bool ground = (groundLayer.value & (1 << other.gameObject.layer)) != 0;
         if (state == BombState.Falling)
         {
-            if (!ground || other.isTrigger || (launched && rb.linearVelocity.y > 0f)) return;
-            if (!dud) { Explode(true); return; }
-            state = BombState.Ready; timer = 0f;
-            rb.linearVelocity = Vector2.zero; rb.angularVelocity = 0f;
-            rb.bodyType = RigidbodyType2D.Kinematic;
-            float shift = other.bounds.max.y - col.bounds.min.y;
-            rb.position += Vector2.up * (Mathf.Max(0f, shift) + 0.02f);
-            if (spriteRenderer) spriteRenderer.color = dudColor;
+            Land(other);
             return;
         }
         if (state == BombState.Thrown)
@@ -140,7 +197,7 @@ public class BossBomb : MonoBehaviour
             var part = other.GetComponentInParent<BossDamageReceiver>();
             if (wall) { wall.Break(); Explode(false); }
             else if (part) { if (part.HitByBomb()) Explode(false); }
-            else if (ground && !other.isTrigger) Explode(false);
+            else if (IsGround(other)) Explode(false);
         }
     }
     private void Explode(bool hurtsPlayer)

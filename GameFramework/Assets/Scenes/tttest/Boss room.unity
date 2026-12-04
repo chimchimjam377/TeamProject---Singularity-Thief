@@ -2149,7 +2149,7 @@ MonoBehaviour:
   laserWarning: {fileID: 0}
   laserBlast: {fileID: 0}
   laserRisePoint: {fileID: 0}
-  arenaCamera: {fileID: 0}
+  arenaCamera: {fileID: 952218092}
   laserRiseTime: 1.2
   laserSkyChargeTime: 1.15
   laserBeamDuration: 1.3
@@ -2160,7 +2160,7 @@ MonoBehaviour:
   laserFallbackRise: 20
   chainStruggleTime: 0.65
   chainStruggleHeight: 0.35
-  phase1HP: 300
+  phase1HP: 180
   laserThreshold: 180
   phase2Threshold: 80
   laserChargeTime: 12

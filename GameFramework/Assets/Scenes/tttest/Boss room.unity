@@ -2895,6 +2895,7 @@ GameObject:
   - component: {fileID: 1343828850}
   - component: {fileID: 1343828849}
   - component: {fileID: 1343828848}
+  - component: {fileID: 1343828862}
   m_Layer: 9
   m_Name: Player
   m_TagString: Player
@@ -3225,6 +3226,21 @@ MonoBehaviour:
   disableWhileGrabbed: []
   aimCamera: {fileID: 952218092}
   logBombInput: 1
+--- !u!114 &1343828862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1343828847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f83868d4435b8804b9a6271d936882ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerComboSequence
+  defaultSequence: {fileID: 11400000, guid: 95aeba01351ad45449984aad5c3cf912, type: 2}
+  initialSlotCapacity: 3
+  maximumSlotCapacity: 12
 --- !u!1 &1384667089
 GameObject:
   m_ObjectHideFlags: 0

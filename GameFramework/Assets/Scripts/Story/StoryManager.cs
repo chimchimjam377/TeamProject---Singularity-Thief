@@ -286,12 +286,6 @@ public class StoryManager : MonoBehaviour
         if (!isPlaying)
             return;
 
-        // 정상 완료인 경우에만 저장
-        if (completed)
-        {
-            MarkCurrentStoryCompleted();
-        }
-
         isPlaying = false;
         waitingForInput = false;
 
@@ -302,7 +296,11 @@ public class StoryManager : MonoBehaviour
         Action callback = onStoryFinished;
         onStoryFinished = null;
 
-        callback?.Invoke();
+        // 정상 완료했을 때만 콜백 실행
+        if (completed)
+        {
+            callback?.Invoke();
+        }
     }
 
     // 강제 종료

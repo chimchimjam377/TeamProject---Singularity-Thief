@@ -490,9 +490,14 @@ public class PlayerStats : MonoBehaviour, IDamageable
         isDead = true;
 
         // 사망 횟수 증가 및 저장
-        currentDeathCount++;
-        PlayerPrefs.SetInt("DeathCount", currentDeathCount);
-        PlayerPrefs.Save();
+        if (SaveManager.Instance != null)
+        {
+            currentDeathCount = SaveManager.Instance.RegisterDeath();
+        }
+        else
+        {
+            Debug.LogError("SaveManager를 찾을 수 없습니다.");
+        }
 
         Debug.Log($"플레이어 사망! 누적 사망 횟수: {currentDeathCount}");
 

@@ -22,6 +22,9 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField]
     private Behaviour[] playerControlsToDisable;
 
+    [Header("특별 대화")]
+    private bool isSpecialStoryPlaying;
+
     private NPCInteractable currentTarget;
 
     private bool controlsLocked;
@@ -31,7 +34,10 @@ public class PlayerInteractor : MonoBehaviour
 
     private void Update()
     {
-        
+        // 사망 반응 스토리 재생 중에는 다른 상호작용 차단
+        if (isSpecialStoryPlaying)
+            return;
+
 
         // 대화 중
         if (dialogueUI != null &&
@@ -123,15 +129,41 @@ public class PlayerInteractor : MonoBehaviour
         return nearestNPC;
     }
 
-    private void StartConversation(
-        NPCInteractable npc)
+    private void StartConversation(NPCInteractable npc)
     {
         currentTarget = null;
 
         if (interactionUI != null)
             interactionUI.Hide();
 
+        // 플레이어 조작 잠금
         SetPlayerControls(false);
+
+        // NPC에 연결된 특별 대화 시스템 탐색
+        NPCDeathStoryController deathStoryController =
+            npc.GetComponent<NPCDeathStoryController>();
+
+        // 같은 NPC의 자식 오브젝트에 붙어 있는 경우도 탐색
+        if (deathStoryController == null)
+        {
+            deathStoryController =
+                npc.GetComponentInChildren<NPCDeathStoryController>();
+        }
+
+        // 사망 횟수에 따른 특별 스토리 우선 실행
+        isSpecialStoryPlaying = true;
+
+        if (deathStoryController != null &&
+            deathStoryController.TryPlayDeathStory(
+                transform,
+                npc.FocusPoint,
+                OnSpecialStoryFinished))
+        {
+            return;
+        }
+
+        // 특별 스토리가 없다면 일반 대화 실행
+        isSpecialStoryPlaying = false;
 
         if (dialogueCamera != null)
         {
@@ -148,6 +180,14 @@ public class PlayerInteractor : MonoBehaviour
                 OnDialogueFinished
             );
         }
+    }
+
+    // 특별 스토리 종료 후 플레이어 조작 복구
+    private void OnSpecialStoryFinished()
+    {
+        isSpecialStoryPlaying = false;
+
+        SetPlayerControls(true);
     }
 
     private void OnDialogueFinished()
@@ -234,4 +274,7 @@ public class PlayerInteractor : MonoBehaviour
             interactionRadius
         );
     }
+
+
+
 }

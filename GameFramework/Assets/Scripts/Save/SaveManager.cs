@@ -9,6 +9,12 @@ public class SaveManager : MonoBehaviour
 
     public GameSaveData Data { get; private set; }
 
+
+    public int deathCount;
+    // 현재 누적 사망 횟수
+    // 누적 사망 횟수
+    public int DeathCount => Data.deathCount;
+
     [SerializeField]
     private string saveFileName = "gameSave.json";
 
@@ -34,22 +40,58 @@ public class SaveManager : MonoBehaviour
     {
         try
         {
-            if (!File.Exists(SavePath))
+            // 기존 JSON 파일이 있다면 불러오기
+            if (File.Exists(SavePath))
+            {
+                string json = File.ReadAllText(SavePath);
+                Data = JsonUtility.FromJson<GameSaveData>(json);
+            }
+            else
             {
                 Data = new GameSaveData();
-                Save();
-                return;
             }
-
-            string json = File.ReadAllText(SavePath);
-
-            Data = JsonUtility.FromJson<GameSaveData>(json);
 
             if (Data == null)
                 Data = new GameSaveData();
 
             if (Data.completedStoryIds == null)
-                Data.completedStoryIds = new System.Collections.Generic.List<string>();
+                Data.completedStoryIds =
+                    new System.Collections.Generic.List<string>();
+
+            if (Data.npcDeathReactions == null)
+                Data.npcDeathReactions =
+                    new System.Collections.Generic.List<NPCDeathReactionRecord>();
+
+
+            // ==================================
+            // 기존 PlayerPrefs 데이터 마이그레이션
+            // ==================================
+
+            if (PlayerPrefs.HasKey("DeathCount"))
+            {
+                int oldDeathCount =
+                    PlayerPrefs.GetInt("DeathCount", 0);
+
+                // 기존 데이터와 JSON 데이터 중 큰 값 유지
+                Data.deathCount = Mathf.Max(
+                    Data.deathCount,
+                    oldDeathCount
+                );
+
+                // JSON으로 저장
+                Save();
+
+                // 기존 PlayerPrefs 데이터 제거
+                PlayerPrefs.DeleteKey("DeathCount");
+                PlayerPrefs.Save();
+
+                Debug.Log($"사망 횟수 데이터 이전 완료: {Data.deathCount}");
+            }
+            else if (!File.Exists(SavePath))
+            {
+                // 최초 실행 시 초기 저장 파일 생성
+                Save();
+            }
         }
         catch (Exception e)
         {
@@ -112,4 +154,57 @@ public class SaveManager : MonoBehaviour
 
         Debug.Log("저장 데이터 초기화 완료!");
     }
+
+
+
+   
+
+    // 사망 횟수 증가
+    public int RegisterDeath()
+    {
+        Data.deathCount++;
+        Save();
+
+        return Data.deathCount;
+    }
+
+    // 특정 NPC가 현재 사망 횟수에 반응했는가?
+    public bool HasSeenNPCDeathReaction(
+        string npcId,
+        int deathCount)
+    {
+        var record = Data.npcDeathReactions.Find(
+            x => x.npcId == npcId
+        );
+
+        return record != null &&
+               record.lastReactedDeathCount >= deathCount;
+    }
+
+    // NPC 반응 기록
+    public void MarkNPCDeathReactionSeen(
+        string npcId,
+        int deathCount)
+    {
+        var record = Data.npcDeathReactions.Find(
+            x => x.npcId == npcId
+        );
+
+        if (record == null)
+        {
+            record = new NPCDeathReactionRecord();
+            record.npcId = npcId;
+
+            Data.npcDeathReactions.Add(record);
+        }
+
+        record.lastReactedDeathCount = deathCount;
+
+        Save();
+    }
+
+
+
+
+
 }

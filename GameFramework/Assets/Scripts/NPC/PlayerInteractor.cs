@@ -126,6 +126,7 @@ public class PlayerInteractor : MonoBehaviour
         return nearestNPC;
     }
 
+
     private void StartConversation(NPCInteractable npc)
     {
         currentTarget = null;
@@ -136,29 +137,7 @@ public class PlayerInteractor : MonoBehaviour
         // 플레이어 조작 잠금
         SetPlayerControls(false);
 
-        // NPC에 연결된 특별 대화 시스템 탐색
-        NPCDeathStoryController deathStoryController =
-            npc.GetComponent<NPCDeathStoryController>();
-
-        // 같은 NPC의 자식 오브젝트에 붙어 있는 경우도 탐색
-        if (deathStoryController == null)
-        {
-            deathStoryController =
-                npc.GetComponentInChildren<NPCDeathStoryController>();
-        }
-
-        
-
-        if (deathStoryController != null &&
-            deathStoryController.TryPlayDeathStory(
-                transform,
-                npc.FocusPoint))              
-        {
-            return;
-        }
-
-        
-
+        // 기존 NPC 대화 카메라 연출
         if (dialogueCamera != null)
         {
             dialogueCamera.BeginDialogue(
@@ -167,16 +146,43 @@ public class PlayerInteractor : MonoBehaviour
             );
         }
 
-        if (dialogueUI != null)
+        if (dialogueUI == null)
         {
-            dialogueUI.BeginDialogue(
-                npc.Profile,
-                OnDialogueFinished
-            );
+            Debug.LogError("DialogueUI가 연결되지 않았습니다.");
+
+            if (dialogueCamera != null)
+            {
+                dialogueCamera.EndDialogue(
+                    () => SetPlayerControls(true)
+                );
+            }
+            else
+            {
+                SetPlayerControls(true);
+            }
+
+            return;
         }
+
+        // 현재 누적 사망 횟수 확인
+        int deathCount = SaveManager.Instance != null
+            ? SaveManager.Instance.DeathCount
+            : 0;
+
+        // NPCProfile에서 해당 사망 횟수에 맞는 대사 선택
+        string[] selectedLines =
+            npc.Profile.GetDialogueLines(deathCount);
+
+        // 기존 NPC DialogueUI로 출력
+        dialogueUI.BeginDialogue(
+            npc.Profile,
+            selectedLines,
+            OnDialogueFinished
+        );
     }
 
-    
+
+
 
     private void OnDialogueFinished()
     {

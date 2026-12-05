@@ -1,3 +1,4 @@
+
 using GameFramework.Services;
 using System;
 using TMPro;
@@ -6,10 +7,7 @@ using UnityEngine.UI;
 
 public class DialogueUI : MonoBehaviour
 {
-
     public static DialogueUI Instance { get; private set; }
-
-   
 
     [Header("대화 UI")]
     [SerializeField] private GameObject dialoguePanel;
@@ -22,6 +20,7 @@ public class DialogueUI : MonoBehaviour
     [SerializeField] private Image portraitImage;
 
     private NPCProfile currentProfile;
+    private string[] currentLines;
     private int currentLineIndex;
 
     private Action onCompleted;
@@ -33,7 +32,6 @@ public class DialogueUI : MonoBehaviour
         dialoguePanel.SetActive(false);
         IsOpen = false;
 
-
         if (Instance == null)
         {
             Instance = this;
@@ -43,9 +41,9 @@ public class DialogueUI : MonoBehaviour
         {
             Destroy(gameObject);
         }
-
     }
 
+    // 기존 방식: 기본 대사 실행
     public void BeginDialogue(
         NPCProfile profile,
         Action completed)
@@ -53,13 +51,33 @@ public class DialogueUI : MonoBehaviour
         if (profile == null)
             return;
 
+        BeginDialogue(
+            profile,
+            profile.DialogueLines,
+            completed
+        );
+    }
+
+    // 새로운 방식: 선택된 대사 실행
+    public void BeginDialogue(
+        NPCProfile profile,
+        string[] dialogueLines,
+        Action completed)
+    {
+        if (profile == null)
+            return;
+
+        if (IsOpen)
+            return;
+
         currentProfile = profile;
+        currentLines = dialogueLines;
         onCompleted = completed;
 
         currentLineIndex = 0;
 
-        if (profile.DialogueLines == null ||
-            profile.DialogueLines.Length == 0)
+        if (currentLines == null ||
+            currentLines.Length == 0)
         {
             Debug.LogWarning(
                 $"{profile.NPCName}의 대사가 없습니다."
@@ -75,8 +93,7 @@ public class DialogueUI : MonoBehaviour
 
         speakerNameText.text = profile.NPCName;
 
-        portraitImage.sprite =
-            profile.PortraitSprite;
+        portraitImage.sprite = profile.PortraitSprite;
 
         portraitImage.enabled =
             profile.PortraitSprite != null;
@@ -91,8 +108,7 @@ public class DialogueUI : MonoBehaviour
 
         currentLineIndex++;
 
-        if (currentLineIndex >=
-            currentProfile.DialogueLines.Length)
+        if (currentLineIndex >= currentLines.Length)
         {
             EndDialogue();
             return;
@@ -103,10 +119,7 @@ public class DialogueUI : MonoBehaviour
 
     private void ShowCurrentLine()
     {
-        dialogueText.text =
-            currentProfile.DialogueLines[
-                currentLineIndex
-            ];
+        dialogueText.text = currentLines[currentLineIndex];
     }
 
     private void EndDialogue()
@@ -116,6 +129,7 @@ public class DialogueUI : MonoBehaviour
         dialoguePanel.SetActive(false);
 
         currentProfile = null;
+        currentLines = null;
 
         Action callback = onCompleted;
         onCompleted = null;

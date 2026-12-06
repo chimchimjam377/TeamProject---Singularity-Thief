@@ -6,6 +6,7 @@ public class TitleManager : MonoBehaviour
 {
     [SerializeField] private GameObject SettingPopup;
 
+
     void Awake()
     {
 
@@ -15,7 +16,7 @@ public class TitleManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     public void StartGame()
     {
-        SceneManager.LoadScene("Tutorial");
+        SceneManager.LoadScene("Prologue");
     }
 
     public void QuitGame()

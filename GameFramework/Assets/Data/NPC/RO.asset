@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCProfile
   npcName: "\uB85C"
   factionName: ???
-  displaySprite: {fileID: 7235882403595635726, guid: 20050d767e4e7b84e8ed61295ee4b263, type: 3}
-  portraitSprite: {fileID: 21300000, guid: d1dc449a321dd486c9b1ca049d4c9f2c, type: 3}
+  displaySprite: {fileID: -2313344868561277449, guid: 1aa4a74eec5e68047b113c7352c5470f, type: 3}
+  portraitSprite: {fileID: -2313344868561277449, guid: 1aa4a74eec5e68047b113c7352c5470f, type: 3}
   dialogueLines:
-  - "\uB300\uC0AC \uD655\uC778 \uC6A9\n\uD655\uC778 \uD655\uC778"
+  - "\uBE68\uB9AC \uCD9C\uBC1C\uD558\uC9C0 \uC54A\uACE0 \uBB50\uD558\uC138\uC694?"
   deathDialogues:
   - deathCount: 1
     dialogueLines:

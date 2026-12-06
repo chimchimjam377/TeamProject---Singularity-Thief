@@ -354,3 +354,18 @@ MonoBehaviour:
     speakerSlot: 0
     typingSound: {fileID: 8300000, guid: e2256a078cb717648a63ccf237c3bfad, type: 3}
     nextSceneName: Hub
+  - stepType: 6
+    backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
+    characterSlot: 0
+    characterPrefab: {fileID: 0}
+    characterAnimationStateName: 
+    flipHorizontal: 0
+    cgPrefab: {fileID: -2253911629886400664, guid: 35b701af7e5c0dd4d88d94ed138810e6, type: 3}
+    cgAnimationStateName: Case04
+    hideCharactersWhenShowingCG: 1
+    speakerName: '?'
+    dialogueText: "\uC8C4\uC1A1\uD569\uB2C8\uB2E4."
+    hasSpeakerCharacter: 0
+    speakerSlot: 0
+    typingSound: {fileID: 8300000, guid: e2256a078cb717648a63ccf237c3bfad, type: 3}
+    nextSceneName: Hub

@@ -61,7 +61,7 @@ MonoBehaviour:
       \uB9D0\uC785\uB2C8\uB2E4. "
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
+    typingSound: {fileID: 8300000, guid: 0f5093630f6364b4abd9666270614f30, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -80,7 +80,7 @@ MonoBehaviour:
       \uD558\uAE30 \uC2DC\uC791\uD569\uB2C8\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
+    typingSound: {fileID: 8300000, guid: 0f5093630f6364b4abd9666270614f30, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -100,7 +100,7 @@ MonoBehaviour:
       \uC788\uB358 \uC790\uB294 \uAC1C\uAC00 \uC544\uB2CC\uAC00\uC694..?"
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
+    typingSound: {fileID: 8300000, guid: 0f5093630f6364b4abd9666270614f30, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -116,7 +116,7 @@ MonoBehaviour:
       \uC2AC\uD37C \uD569\uB2C8\uB2E4.."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
+    typingSound: {fileID: 8300000, guid: 0f5093630f6364b4abd9666270614f30, type: 3}
     nextSceneName: 
   - stepType: 3
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -131,7 +131,7 @@ MonoBehaviour:
     dialogueText: 
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 0f5093630f6364b4abd9666270614f30, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -146,7 +146,7 @@ MonoBehaviour:
     dialogueText: "\uC74C..."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 9d81639aeb724224eadae714ab4f6737, type: 3}
+    typingSound: {fileID: 8300000, guid: baac9a096fc1a754fbb6f68c709807e0, type: 3}
     nextSceneName: 
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -162,7 +162,7 @@ MonoBehaviour:
       \uC788\uB2E4.              \n "
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: baac9a096fc1a754fbb6f68c709807e0, type: 3}
     nextSceneName: Hub
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -179,7 +179,7 @@ MonoBehaviour:
       \uC950\uC5B4\uC8FC\uACE0 \uAC14\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: baac9a096fc1a754fbb6f68c709807e0, type: 3}
     nextSceneName: Hub
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -192,11 +192,10 @@ MonoBehaviour:
     hideCharactersWhenShowingCG: 1
     speakerName: ???
     dialogueText: "\uB728\uAC70\uC6B0\uBA74\uC11C\uB3C4 \uC774\uC0C1\uD558\uAC8C
-      \uC190\uC774 \uC2DC\uB9AC\uB294 \uAC10\uAC01\uC774\uB2E4.\n\uBA87 \uBAA8\uAE08
-      \uB9C8\uC2E4 \uB54C\uB9C8\uB2E4 "
+      \uC190\uC774 \uC2DC\uB9AC\uB294 \uAC10\uAC01\uC774\uB2E4.\n "
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: baac9a096fc1a754fbb6f68c709807e0, type: 3}
     nextSceneName: Hub
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -208,11 +207,12 @@ MonoBehaviour:
     cgAnimationStateName: Case01
     hideCharactersWhenShowingCG: 1
     speakerName: ???
-    dialogueText: "\"\uD53C\uB85C\" \uB77C\uB294 \uAE30\uC6B4\uC774 \uBE60\uC838\uB098\uAC00\uB294
-      \uAC83\uB9CC \uAC19\uB2E4. "
+    dialogueText: "\uBA87 \uBAA8\uAE08 \uB9C8\uC2E4 \uB54C\uB9C8\uB2E4\n\"\uD53C\uB85C\"
+      \uB77C\uB294 \uAE30\uC6B4\uC774 \uBE60\uC838\uB098\uAC00\uB294 \uAC83\uB9CC
+      \uAC19\uB2E4. "
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: baac9a096fc1a754fbb6f68c709807e0, type: 3}
     nextSceneName: Hub
   - stepType: 3
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -243,7 +243,7 @@ MonoBehaviour:
       \uACC4\uC2E0 \uAC83 \uAC19\uB358\uB370.."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: eb17e7833ab7e8d478bc254b60308839, type: 3}
+    typingSound: {fileID: 8300000, guid: 69093c8848185184a88fff8816c42dd1, type: 3}
     nextSceneName: Hub
   - stepType: 3
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -259,7 +259,7 @@ MonoBehaviour:
       \uACC4\uC2E0 \uAC83 \uAC19\uB358\uB370.."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 8b025bdadd49bc746a345629dadcaa9b, type: 3}
+    typingSound: {fileID: 8300000, guid: 69093c8848185184a88fff8816c42dd1, type: 3}
     nextSceneName: Hub
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -275,7 +275,7 @@ MonoBehaviour:
       \uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 5d135bd37341f794892adc567e126284, type: 3}
+    typingSound: {fileID: 8300000, guid: e2256a078cb717648a63ccf237c3bfad, type: 3}
     nextSceneName: Hub
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -291,7 +291,7 @@ MonoBehaviour:
       \uAC74\uB4E4\uBA74 \uACE4\uB780\uD569\uB2C8\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: 5d135bd37341f794892adc567e126284, type: 3}
+    typingSound: {fileID: 8300000, guid: e2256a078cb717648a63ccf237c3bfad, type: 3}
     nextSceneName: Hub
   - stepType: 3
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -322,7 +322,7 @@ MonoBehaviour:
     dialogueText: "\uC54C\uACA0\uC2B5\uB2C8\uB2E4,"
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: eb17e7833ab7e8d478bc254b60308839, type: 3}
+    typingSound: {fileID: 8300000, guid: 3a624ecdb0c5f894f804f5a3fc81c1bd, type: 3}
     nextSceneName: Hub
   - stepType: 5
     backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
@@ -337,5 +337,20 @@ MonoBehaviour:
     dialogueText: "\uC8C4\uC1A1\uD569\uB2C8\uB2E4."
     hasSpeakerCharacter: 0
     speakerSlot: 0
-    typingSound: {fileID: 8300000, guid: eb17e7833ab7e8d478bc254b60308839, type: 3}
+    typingSound: {fileID: 8300000, guid: 3a624ecdb0c5f894f804f5a3fc81c1bd, type: 3}
+    nextSceneName: Hub
+  - stepType: 5
+    backgroundSprite: {fileID: -43504878, guid: e6bafb2c3ccd361438057be498ec0ac5, type: 3}
+    characterSlot: 0
+    characterPrefab: {fileID: 0}
+    characterAnimationStateName: 
+    flipHorizontal: 0
+    cgPrefab: {fileID: -2253911629886400664, guid: 35b701af7e5c0dd4d88d94ed138810e6, type: 3}
+    cgAnimationStateName: Case04
+    hideCharactersWhenShowingCG: 1
+    speakerName: '?'
+    dialogueText: "\uC8C4\uC1A1\uD569\uB2C8\uB2E4."
+    hasSpeakerCharacter: 0
+    speakerSlot: 0
+    typingSound: {fileID: 8300000, guid: e2256a078cb717648a63ccf237c3bfad, type: 3}
     nextSceneName: Hub

@@ -288,13 +288,13 @@ MonoBehaviour:
   speakerNameText: {fileID: 202091873}
   dialogueText: {fileID: 724923374}
   nextIndicator: {fileID: 1692179068}
-  charactersPerSecond: 20
-  charactersPerSound: 2
+  charactersPerSecond: 40
+  charactersPerSound: 3
   typingAudioSource: {fileID: 78492119}
   defaultTypingSound: {fileID: 8300000, guid: 599b41fc41c5c72418b57d2460ad4144, type: 3}
   typingSoundVolume: 0.54
-  typingPitch: 1.078
-  pitchVariation: 0.08
+  typingPitch: 0.681
+  pitchVariation: 0.029
   nonSpeakerTint: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   normalSortingOrder: 10
   speakerSortingOrder: 100

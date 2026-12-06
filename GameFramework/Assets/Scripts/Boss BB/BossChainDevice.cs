@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class BossChainDevice : MonoBehaviour
@@ -16,7 +17,11 @@ public class BossChainDevice : MonoBehaviour
     public void Unlock() { unlocked = true; Debug.Log("Chain unlocked: press E nearby"); }
     private void Update()
     {
-        if (!unlocked || used || !player || !boss) return;
+        if (!unlocked || used || !boss) return;
+        // Use the same live player as the boss, not a scene-local test object.
+        PlayerStats livePlayer = boss.ActivePlayer;
+        if (!livePlayer) return;
+        player = livePlayer.transform;
         if (Vector2.Distance(player.position, transform.position) > interactRange) return;
         if (Input.GetKeyDown(KeyCode.E) && boss.AddChain()) { used = true; if (chainLine) chainLine.enabled = true; }
     }

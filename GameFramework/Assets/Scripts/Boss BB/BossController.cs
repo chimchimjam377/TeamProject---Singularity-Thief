@@ -23,6 +23,7 @@ public class BossController : MonoBehaviour
     public float LaserBeamDepth { get; private set; }
     public float LaserBeamOpacity { get; private set; }
     public Camera ArenaCamera => arenaCamera;
+    public PlayerStats ActivePlayer => PlayerAlive ? player : null;
     public bool UseAutomaticWarning => !laserWarning;
     public bool UseAutomaticBeam => !laserBlast;
     [Header("Phase 1 (test values)")]
@@ -150,6 +151,8 @@ public class BossController : MonoBehaviour
     private Vector3 leftHome, rightHome, bodyHome;
     private bool bodyAttackActive;
     private BossBombCarrier carrier;
+    private float nextReferenceSearch;
+    private bool warnedMissingPlayer;
     public int CurrentHP => State == BossState.Phase2 || State == BossState.Dead ? currentCoreHP : hp;
     public int ChainCount => chains;
     public bool CoreOpen => coreOpen;
@@ -161,14 +164,11 @@ public class BossController : MonoBehaviour
     private void Start()
     {
         bodyHome = transform.position;
-        if (!arenaCamera) arenaCamera = Camera.main;
+        ResolveSceneReferences(true);
         if ((!laserWarning || !laserBlast) && !GetComponent<BossArenaLaserEffect>())
             gameObject.AddComponent<BossArenaLaserEffect>();
         hp = Mathf.Max(1, phase1HP);
         currentCoreHP = Mathf.Max(1, coreHP);
-        if (player == null) player = FindFirstObjectByType<PlayerStats>();
-        if (player == null && !IsAnimationTest) { Debug.LogError("Boss: PlayerStats missing", this); enabled = false; return; }
-        carrier = player ? player.GetComponent<BossBombCarrier>() : null;
         if (leftArm) leftHome = leftArm.localPosition;
         if (rightArm) rightHome = rightArm.localPosition;
         ResolveArmRigs();
@@ -181,6 +181,38 @@ public class BossController : MonoBehaviour
         SetActive(coreClosedVisual, true);
         SetActive(coreOpenVisual, false);
         StartCoroutine(AttackLoop());
+    }
+
+    // The persistent player and the gameplay camera may arrive after this scene starts.
+    private void ResolveSceneReferences(bool force = false)
+    {
+        if (!force && Time.unscaledTime < nextReferenceSearch) return;
+        nextReferenceSearch = Time.unscaledTime + 0.25f;
+        PlayerStats candidate = PlayerStats.Instance;
+        if (!candidate)
+            candidate = player && player.gameObject.activeInHierarchy
+                ? player : FindFirstObjectByType<PlayerStats>();
+        if (candidate != player || (candidate && !carrier))
+        {
+            if (carrier && candidate != player) carrier.EndGrab();
+            bool changed = candidate != player;
+            player = candidate;
+            carrier = player ? player.GetComponent<BossBombCarrier>() : null;
+            if (changed && player)
+                Debug.Log("[Boss Scene] Player bound: " + player.name, this);
+        }
+        if (player) warnedMissingPlayer = false;
+        else if (!warnedMissingPlayer && !IsAnimationTest)
+        {
+            warnedMissingPlayer = true;
+            Debug.LogWarning("[Boss Scene] Waiting for PlayerStats; boss will start when the player arrives.", this);
+        }
+        if (!arenaCamera || !arenaCamera.isActiveAndEnabled)
+        {
+            arenaCamera = Camera.main;
+            if (!arenaCamera && Camera.allCamerasCount == 1)
+                arenaCamera = Camera.allCameras[0];
+        }
     }
 
     private void ResolveArmRigs()
@@ -226,6 +258,7 @@ public class BossController : MonoBehaviour
 
     private void Update()
     {
+        if (State != BossState.Dead) ResolveSceneReferences();
         if (!PlayerAlive && !IsAnimationTest) return;
         UpdateHover();
         if (State == BossState.Phase2 && PlayerAlive && Time.time >= nextPhase2DudTime)
@@ -247,6 +280,7 @@ public class BossController : MonoBehaviour
 
     public void TakePartDamage(int damage, bool isCore)
     {
+        if (!PlayerAlive && State != BossState.Dead) ResolveSceneReferences(true);
         Debug.Log($"[Boss Hit] Damage={damage}, Part={(isCore ? "Core" : "Body")}, State={State}", this);
         if (damage <= 0 || !PlayerAlive)
         {
@@ -624,7 +658,7 @@ public class BossController : MonoBehaviour
     private IEnumerator AttackLoop()
     {
         int pattern = 0;
-        while (State != BossState.Dead && (PlayerAlive || (IsAnimationTest && State == BossState.Phase1)))
+        while (State != BossState.Dead)
         {
             if (!Attacking) { yield return null; continue; }
             if (IsAnimationTest && State == BossState.Phase1)

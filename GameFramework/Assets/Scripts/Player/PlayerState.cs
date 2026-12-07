@@ -41,4 +41,9 @@ public class PlayerState : MonoBehaviour
     {
         return CurrentState == PlayerStateType.Normal;
     }
+
+    public void ResetState()
+    {
+        CurrentState = PlayerStateType.Normal;
+    }
 }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 [System.Serializable]
 public class GroundSoundSettings
@@ -85,7 +86,8 @@ public class PlayerMovement : MonoBehaviour
     public bool IsGrounded => isGrounded;
     public bool IsWallClimbing => isWallClimbing;
 
-
+    //게임오버 용 코루틴
+    private Coroutine animationEndRoutine;
 
     public void SetAttackMovementActive(bool active)
     {
@@ -138,6 +140,13 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (playerState != null &&
+        (playerState.Is(PlayerStateType.Hit) ||
+         playerState.Is(PlayerStateType.Dead)))
+        {
+            return;
+        }
+
         ReadInput();
 
         CheckGround();
@@ -156,6 +165,13 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+
+        if (playerState != null &&
+        (playerState.Is(PlayerStateType.Hit) ||
+         playerState.Is(PlayerStateType.Dead)))
+        {
+            return;
+        }
         HandleMovement();
         HandleWallClimb();
     }
@@ -542,6 +558,95 @@ public class PlayerMovement : MonoBehaviour
 
         animator.Play(newState);
         currentAnimState = newState;
+    }
+
+    // 피격 애니메이션
+    public void PlayHitAnimation()
+    {
+        if (animator == null)
+            return;
+
+        if (animationEndRoutine != null)
+            StopCoroutine(animationEndRoutine);
+
+        currentAnimState = "Hit";
+        animator.Play("Hit", 0, 0f);
+
+        animationEndRoutine =
+            StartCoroutine(WaitForAnimationEnd("Hit"));
+    }
+
+    // 사망 애니메이션
+    public bool PlayDeadAnimation()
+    {
+        if (animator == null)
+            return false;
+
+        if (animationEndRoutine != null)
+            StopCoroutine(animationEndRoutine);
+
+        currentAnimState = "Dead";
+        animator.Play("Dead", 0, 0f);
+
+        animationEndRoutine =
+            StartCoroutine(WaitForAnimationEnd("Dead"));
+
+        return true;
+    }
+
+    private IEnumerator WaitForAnimationEnd(string animationName)
+    {
+        // Animator가 애니메이션을 갱신할 때까지 대기
+        yield return null;
+
+        // 해당 애니메이션이 시작될 때까지 대기
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName(animationName))
+        {
+            yield return null;
+        }
+
+        // 애니메이션 재생이 끝날 때까지 대기
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName(animationName) &&
+               animator.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f)
+        {
+            yield return null;
+        }
+
+        // Hit 종료
+        if (animationName == "Hit")
+        {
+            if (playerState.Is(PlayerStateType.Hit))
+            {
+                playerState.SetState(PlayerStateType.Normal);
+            }
+
+            currentAnimState = "";
+        }
+
+        // Dead 종료
+        else if (animationName == "Dead")
+        {
+            PlayerStats stats = GetComponent<PlayerStats>();
+
+            if (stats != null)
+            {
+                stats.ShowGameOver();
+            }
+        }
+
+        animationEndRoutine = null;
+    }
+
+    // 피격 애니메이션 종료
+    public void FinishHitAnimation()
+    {
+        if (playerState != null &&
+            playerState.Is(PlayerStateType.Hit))
+        {
+            playerState.SetState(PlayerStateType.Normal);
+        }
+
+        currentAnimState = "";
     }
 
 

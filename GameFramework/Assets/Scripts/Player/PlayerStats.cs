@@ -5,6 +5,10 @@ public class PlayerStats : MonoBehaviour, IDamageable
 {
     public static PlayerStats Instance { get; private set; }
 
+    private PlayerMovement playerMovement;
+    //게임 오버
+    [SerializeField] private GameObject gameOverPanel;
+
     [Header("기본 스탯 (사망 시 돌아갈 초기값)")]
     [SerializeField] private int baseLevel = 1;
     [SerializeField] private int baseMaxHealth = 100;
@@ -144,6 +148,12 @@ public class PlayerStats : MonoBehaviour, IDamageable
         playerState = GetComponent<PlayerState>();
         playerGuard = GetComponent<PlayerGuard>();
 
+        playerMovement = GetComponent<PlayerMovement>();
+
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(false);
+        }
 
         // 초기 스탯 저장
         initialMaxStamina = maxStamina;
@@ -239,6 +249,16 @@ public class PlayerStats : MonoBehaviour, IDamageable
         {
             // Idle 등 기본 상태가 있다면 여기서 초기화 (예: PlayerStateType.Idle)
             // playerState.SetState(PlayerStateType.Idle); 
+        }
+
+        if (playerState != null)
+        {
+            playerState.ResetState();
+        }
+
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(false);
         }
 
     }
@@ -468,6 +488,10 @@ public class PlayerStats : MonoBehaviour, IDamageable
         {
             Die();
         }
+        else
+        {
+            PlayHit();
+        }
     }
 
     // 광역 레이저 전용 피해: 닷지 무적 및 가드 무시
@@ -481,6 +505,26 @@ public class PlayerStats : MonoBehaviour, IDamageable
         if (currentHealth <= 0)
         {
             Die();
+        }
+        else
+        {
+            PlayHit();
+        }
+    }
+
+    private void PlayHit()
+    {
+        if (isDead)
+            return;
+
+        if (playerState != null)
+        {
+            playerState.SetState(PlayerStateType.Hit);
+        }
+
+        if (playerMovement != null)
+        {
+            playerMovement.PlayHitAnimation();
         }
     }
 
@@ -513,11 +557,28 @@ public class PlayerStats : MonoBehaviour, IDamageable
             rb.angularVelocity = 0f;
         }
 
+        if (playerMovement == null ||
+        !playerMovement.PlayDeadAnimation())
+        {
+            ShowGameOver();
+        }
 
-        gameObject.SetActive(false);
 
     }
+    
 
+    // 게임 오버 창 출력
+    public void ShowGameOver()
+    {
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(true);
+        }
+        else
+        {
+            Debug.LogWarning("GameOverPanel이 연결되지 않았습니다.");
+        }
+    }
     public void ResetDeathCount()
     {
         currentDeathCount = 0;

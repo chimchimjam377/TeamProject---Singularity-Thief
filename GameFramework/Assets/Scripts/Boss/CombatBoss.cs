@@ -27,23 +27,29 @@ namespace CombatBoss
         [Tooltip("숨었을 때 비활성화할 보스의 피격 판정 콜라이더만 연결")]
         [SerializeField] private Collider2D[] bossHurtboxes;
 
-        [Header("Attack001 Bomb")]
+
+        [Header("Attack Bomb Settings")]
         [SerializeField] private BossBomb attackBombPrefab;
         [SerializeField] private Transform attackBombSpawnPoint;
 
-
-
-        [Header("Attack001")]
-        [SerializeField, Min(0f)]
-        private float attack001BombSpawnDelay = 0.65f;
-
-        [Header("Attack002")]
-        [SerializeField, Min(0f)]
-        private float attack002BombSpawnDelay = 0.85f;
-
-
         [SerializeField] private float bombMinRise = 3.5f;
         [SerializeField] private float bombGravity = 16f;
+
+        [Header("Attack001 - Bomb Barrage")]
+        [SerializeField, Min(1)] private int attack001BombCount = 3;
+        [SerializeField, Min(0.01f)] private float attack001BombInterval = 0.25f;
+        [SerializeField, Min(0f)] private float attack001BombSpread = 1.5f;
+        [SerializeField, Min(0f)] private float attack001BombSpawnDelay = 0.65f;
+
+        [Header("Attack002 - Heavy Bomb Barrage")]
+        [SerializeField, Min(1)] private int attack002BombCount = 5;
+        [SerializeField, Min(0.01f)] private float attack002BombInterval = 0.18f;
+        [SerializeField, Min(0f)] private float attack002BombSpread = 4f;
+        [SerializeField, Min(0f)] private float attack002BombSpawnDelay = 0.85f;
+
+
+
+     
 
         private bool attackBombSpawned;
 
@@ -350,51 +356,70 @@ namespace CombatBoss
                 // ----------------------------
 
 
+
                 case BossState.Attacking:
-
-                    attackBombSpawned = false;
-
-                    PlayAnimation(selectedAttackAnimation);
-
-                    float spawnDelay = -1f;
-
-                    // Attack001
-                    if (selectedAttackAnimation == closeAttackAnimation)
                     {
-                        spawnDelay = attack001BombSpawnDelay;
+                        PlayAnimation(selectedAttackAnimation);
+
+                        int bombCount = 0;
+                        float bombInterval = 0f;
+                        float bombSpread = 0f;
+                        float spawnDelay = 0f;
+
+                        // Attack001
+                        if (selectedAttackAnimation == closeAttackAnimation)
+                        {
+                            bombCount = attack001BombCount;
+                            bombInterval = attack001BombInterval;
+                            bombSpread = attack001BombSpread;
+                            spawnDelay = attack001BombSpawnDelay;
+                        }
+                        // Attack002
+                        else if (selectedAttackAnimation == farAttackAnimation)
+                        {
+                            bombCount = attack002BombCount;
+                            bombInterval = attack002BombInterval;
+                            bombSpread = attack002BombSpread;
+                            spawnDelay = attack002BombSpawnDelay;
+                        }
+
+                        if (bombCount > 0)
+                        {
+                            spawnDelay = Mathf.Max(0f, spawnDelay);
+                            bombCount = Mathf.Max(1, bombCount);
+
+                            // 첫 번째 폭탄 발사 전 대기
+                            yield return new WaitForSeconds(spawnDelay);
+
+                            // 폭탄 연속 발사
+                            yield return StartCoroutine(
+                                SpawnAttackBombVolley(
+                                    bombCount,
+                                    bombInterval,
+                                    bombSpread
+                                )
+                            );
+
+                            // 공격 최소 지속시간 유지
+                            float volleyDuration =
+                                spawnDelay +
+                                (bombCount - 1) * Mathf.Max(0.01f, bombInterval);
+
+                            float remainingTime = attackDuration - volleyDuration;
+
+                            if (remainingTime > 0f)
+                                yield return new WaitForSeconds(remainingTime);
+                        }
+                        else
+                        {
+                            yield return new WaitForSeconds(attackDuration);
+                        }
+
+                        GoToNextState(BossState.Disappearing);
+
+                        break;
                     }
-                    // Attack002
-                    else if (selectedAttackAnimation == farAttackAnimation)
-                    {
-                        spawnDelay = attack002BombSpawnDelay;
-                    }
 
-                    if (spawnDelay >= 0f)
-                    {
-                        spawnDelay = Mathf.Clamp(
-                            spawnDelay,
-                            0f,
-                            attackDuration
-                        );
-
-                        // 폭탄 생성 시점까지 대기
-                        yield return new WaitForSeconds(spawnDelay);
-
-                        SpawnAttackBomb();
-
-                        // 나머지 공격 시간 대기
-                        yield return new WaitForSeconds(
-                            Mathf.Max(0f, attackDuration - spawnDelay)
-                        );
-                    }
-                    else
-                    {
-                        yield return new WaitForSeconds(attackDuration);
-                    }
-
-                    GoToNextState(BossState.Disappearing);
-
-                    break;
 
 
 
@@ -675,6 +700,77 @@ namespace CombatBoss
                 $"[Combat Boss] Facing: {(playerOnRight ? "Right" : "Left")}"
             );
         }
+
+
+
+
+        private IEnumerator SpawnAttackBombVolley(
+            int count,
+            float interval,
+            float spread)
+        {
+            if (!TryFindPlayer())
+                yield break;
+
+            if (attackBombPrefab == null)
+            {
+                Debug.LogWarning("[Combat Boss] Bomb Prefab is missing!");
+                yield break;
+            }
+
+            // 공격 시작 시점의 플레이어 위치를 기억한다.
+            // 모든 폭탄이 계속 플레이어를 추적하지 않도록 한다.
+            Vector3 targetCenter = player.transform.position;
+
+            float startOffset = -spread * 0.5f;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (currentState != BossState.Attacking)
+                    yield break;
+
+                // 폭탄마다 다른 착지 지점 지정
+                float offsetX = count == 1
+                    ? 0f
+                    : startOffset + spread * i / (count - 1f);
+
+                Vector3 targetPosition = targetCenter
+                    + Vector3.right * offsetX;
+
+                Vector3 spawnPosition = attackBombSpawnPoint
+                    ? attackBombSpawnPoint.position
+                    : transform.position + Vector3.up;
+
+                BossBomb bomb = Instantiate(
+                    attackBombPrefab,
+                    spawnPosition,
+                    Quaternion.identity
+                );
+
+                bomb.InitializeLaunch(
+                    false,
+                    player,
+                    targetPosition,
+                    bombMinRise,
+                    bombGravity
+                );
+
+                Debug.Log(
+                    $"[Combat Boss] Bomb Volley {i + 1}/{count} " +
+                    $"Target X: {targetPosition.x:F2}"
+                );
+
+                // 다음 폭탄까지 대기
+                if (i < count - 1)
+                {
+                    yield return new WaitForSeconds(
+                        Mathf.Max(0.01f, interval)
+                    );
+                }
+            }
+        }
+
+
 
 
     }

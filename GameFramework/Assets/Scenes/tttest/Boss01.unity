@@ -2234,10 +2234,16 @@ MonoBehaviour:
   - {fileID: 1307038227}
   attackBombPrefab: {fileID: 9133912846917938182, guid: 9b42ef9cf85102e48aaba1cd3286ca98, type: 3}
   attackBombSpawnPoint: {fileID: 1210358386}
+  bombMinRise: 14
+  bombGravity: 30
+  attack001BombCount: 13
+  attack001BombInterval: 0.25
+  attack001BombSpread: 1.5
   attack001BombSpawnDelay: 0
-  attack002BombSpawnDelay: 0.16
-  bombMinRise: 3.5
-  bombGravity: 16
+  attack002BombCount: 40
+  attack002BombInterval: 0.01
+  attack002BombSpread: 50
+  attack002BombSpawnDelay: 0
   player: {fileID: 0}
   bossBody: {fileID: 1562363529}
   positionSelector: {fileID: 1562363532}
@@ -2823,7 +2829,7 @@ Transform:
   m_GameObject: {fileID: 1940666019}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -18, y: -21.1, z: 0}
+  m_LocalPosition: {x: -18, y: -19.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

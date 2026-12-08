@@ -2,7 +2,52 @@ fileFormatVersion: 2
 guid: c61e5a26bcaced646bf1742aed881e2c
 ScriptedImporter:
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Attack001
+    second: {fileID: 7400000, guid: eb7b7c41f51e8194facbdb6a9df670d6, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Attack002
+    second: {fileID: 7400000, guid: c0a0bfbb967cfed4ca61aec6f133e27b, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Attack003
+    second: {fileID: 7400000, guid: 67fb082c8030b0848a4e20d98a1c23ba, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Dead
+    second: {fileID: 7400000, guid: aa404960fef57ac488a1d432acb453b1, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Hit
+    second: {fileID: 7400000, guid: b8c709efaf14e434bb68e188a5b74a6d, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Idle
+    second: {fileID: 7400000, guid: d8dcd56743e331d4ea246f60a13fe370, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: ready001
+    second: {fileID: 7400000, guid: 1eb491a7ef1892e4db130ecf135b32a1, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: ready002
+    second: {fileID: 7400000, guid: bae0817175fd12d4d961ff361b2900b0, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: walk
+    second: {fileID: 7400000, guid: f5c3565082801cb4297ee94809641c82, type: 2}
   serializedVersion: 2
   userData: 
   assetBundleName: 
@@ -36,7 +81,7 @@ ScriptedImporter:
     spriteMeshType: 1
     alignment: 0
     spritePivot: {x: 0.5, y: 0.5}
-    spritePixelsToUnits: 15
+    spritePixelsToUnits: 25
     spriteBorder: {x: 0, y: 0, z: 0, w: 0}
     spriteGenerateFallbackPhysicsShape: 0
     generateCubemap: 6
@@ -101,7 +146,7 @@ ScriptedImporter:
     addShadowCasters: 0
     generateIndividualEvents: 1
     generateSpriteAtlas: 1
-  platformSettingsDirtyTick: 639308922086088600
+  platformSettingsDirtyTick: 639323529620808251
   singleSpriteImportData:
   - name: 
     originalName: 

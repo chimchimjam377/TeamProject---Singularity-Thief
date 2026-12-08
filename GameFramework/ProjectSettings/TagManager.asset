@@ -23,8 +23,8 @@ TagManager:
   - boss
   - NPC
   - Enemy
-  - 
-  - 
+  - BossBody
+  - BossAttack
   - 
   - 
   - 

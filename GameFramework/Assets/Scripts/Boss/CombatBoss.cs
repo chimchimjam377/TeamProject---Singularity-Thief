@@ -28,17 +28,24 @@ namespace CombatBoss
         [SerializeField] private Collider2D[] bossHurtboxes;
 
         [Header("Attack001 Bomb")]
-        [SerializeField] private BossBomb attack001BombPrefab;
-        [SerializeField] private Transform attack001BombSpawnPoint;
+        [SerializeField] private BossBomb attackBombPrefab;
+        [SerializeField] private Transform attackBombSpawnPoint;
 
-        [Tooltip("Attack001 시작 후 폭탄 생성까지 걸리는 시간")]
+
+
+        [Header("Attack001")]
         [SerializeField, Min(0f)]
         private float attack001BombSpawnDelay = 0.65f;
+
+        [Header("Attack002")]
+        [SerializeField, Min(0f)]
+        private float attack002BombSpawnDelay = 0.85f;
+
 
         [SerializeField] private float bombMinRise = 3.5f;
         [SerializeField] private float bombGravity = 16f;
 
-        private bool attack001BombSpawned;
+        private bool attackBombSpawned;
 
         [SerializeField] private PlayerStats player;
         [SerializeField] private Rigidbody2D bossBody;
@@ -342,43 +349,53 @@ namespace CombatBoss
                 // Attacking
                 // ----------------------------
 
+
                 case BossState.Attacking:
 
-                    // 이번 공격에서 폭탄 생성 여부 초기화
-                    attack001BombSpawned = false;
+                    attackBombSpawned = false;
 
-                    // 공격 애니메이션 시작
                     PlayAnimation(selectedAttackAnimation);
 
-                    // Attack001일 때만 폭탄 발사
+                    float spawnDelay = -1f;
+
+                    // Attack001
                     if (selectedAttackAnimation == closeAttackAnimation)
                     {
-                        // 애니메이션 시작 후 설정한 시간만큼 대기
-                        float spawnDelay = Mathf.Clamp(
-                            attack001BombSpawnDelay,
+                        spawnDelay = attack001BombSpawnDelay;
+                    }
+                    // Attack002
+                    else if (selectedAttackAnimation == farAttackAnimation)
+                    {
+                        spawnDelay = attack002BombSpawnDelay;
+                    }
+
+                    if (spawnDelay >= 0f)
+                    {
+                        spawnDelay = Mathf.Clamp(
+                            spawnDelay,
                             0f,
                             attackDuration
                         );
 
+                        // 폭탄 생성 시점까지 대기
                         yield return new WaitForSeconds(spawnDelay);
 
-                        // 폭탄 생성
-                        SpawnAttack001Bomb();
+                        SpawnAttackBomb();
 
-                        // 공격의 남은 시간 대기
+                        // 나머지 공격 시간 대기
                         yield return new WaitForSeconds(
                             Mathf.Max(0f, attackDuration - spawnDelay)
                         );
                     }
                     else
                     {
-                        // 다른 공격은 기존 공격 시간만큼 대기
                         yield return new WaitForSeconds(attackDuration);
                     }
 
                     GoToNextState(BossState.Disappearing);
 
                     break;
+
 
 
 
@@ -571,18 +588,24 @@ namespace CombatBoss
 
 
 
-        public void SpawnAttack001Bomb()
+
+        public void SpawnAttackBomb()
         {
             if (currentState != BossState.Attacking)
                 return;
 
-            if (selectedAttackAnimation != closeAttackAnimation)
+            // Attack001과 Attack002만 허용
+            bool validAttack =
+                selectedAttackAnimation == closeAttackAnimation ||
+                selectedAttackAnimation == farAttackAnimation;
+
+            if (!validAttack)
                 return;
 
-            if (attack001BombSpawned)
+            if (attackBombSpawned)
                 return;
 
-            if (attack001BombPrefab == null)
+            if (attackBombPrefab == null)
             {
                 Debug.LogWarning("[Combat Boss] Bomb Prefab is missing!");
                 return;
@@ -591,16 +614,16 @@ namespace CombatBoss
             if (!TryFindPlayer())
                 return;
 
-            attack001BombSpawned = true;
+            attackBombSpawned = true;
 
-            Vector3 spawnPosition = attack001BombSpawnPoint
-                ? attack001BombSpawnPoint.position
+            Vector3 spawnPosition = attackBombSpawnPoint
+                ? attackBombSpawnPoint.position
                 : transform.position + Vector3.up;
 
             Vector3 targetPosition = player.transform.position;
 
             BossBomb bomb = Instantiate(
-                attack001BombPrefab,
+                attackBombPrefab,
                 spawnPosition,
                 Quaternion.identity
             );
@@ -613,8 +636,11 @@ namespace CombatBoss
                 bombGravity
             );
 
-            Debug.Log("[Combat Boss] Attack001 Bomb Spawned!");
+            Debug.Log(
+                $"[Combat Boss] Bomb Spawned! Attack: {selectedAttackAnimation}"
+            );
         }
+
 
 
         private void FacePlayer()

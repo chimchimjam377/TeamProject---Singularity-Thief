@@ -457,7 +457,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &242035407
 Transform:
   m_ObjectHideFlags: 0
@@ -1640,7 +1640,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2253911629886400664, guid: 9c5027bdd194bbc4cb62e1cbe5596ca4, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3626916397498700004, guid: 9c5027bdd194bbc4cb62e1cbe5596ca4, type: 3}
       propertyPath: m_Sprite
@@ -2232,9 +2232,10 @@ MonoBehaviour:
   visualRoot: {fileID: 417932378}
   bossHurtboxes:
   - {fileID: 1307038227}
-  attack001BombPrefab: {fileID: 9133912846917938182, guid: 9b42ef9cf85102e48aaba1cd3286ca98, type: 3}
-  attack001BombSpawnPoint: {fileID: 1210358386}
+  attackBombPrefab: {fileID: 9133912846917938182, guid: 9b42ef9cf85102e48aaba1cd3286ca98, type: 3}
+  attackBombSpawnPoint: {fileID: 1210358386}
   attack001BombSpawnDelay: 0
+  attack002BombSpawnDelay: 0.16
   bombMinRise: 3.5
   bombGravity: 16
   player: {fileID: 0}

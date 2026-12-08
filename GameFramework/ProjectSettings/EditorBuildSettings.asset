@@ -62,8 +62,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/tttest/Boss room.unity
     guid: da546264728c182448b8adfe95001aab
-  - enabled: 1
+  - enabled: 0
     path: Assets/MainPlayScenes/End.unity
     guid: 31399ffee3e49914e839a3012a2f6874
+  - enabled: 1
+    path: Assets/MainPlayScenes/Stage/Ending.unity
+    guid: 22db91741d8a27d49a3d8a74fa1b211d
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -11,6 +11,7 @@ public class BossController : MonoBehaviour
     [SerializeField] private GameObject phase2Platforms, coreClosedVisual, coreOpenVisual;
     [SerializeField] private GameObject laserWarning, laserBlast;
     [Header("V7 Arena laser")]
+    [SerializeField, Min(0)] private int laserDamage = 50;
     [SerializeField] private Transform laserRisePoint;
     [SerializeField] private Camera arenaCamera;
     [SerializeField] private float laserRiseTime = 1.2f, laserSkyChargeTime = 1.15f;
@@ -440,7 +441,7 @@ public class BossController : MonoBehaviour
             yield return null;
         }
         LaserBeamDepth = 1f;
-        if (PlayerAlive) player.TakeUnavoidableDamage(player.CurrentHealth);
+        if (PlayerAlive) player.TakeUnavoidableDamage(Mathf.Max(0, laserDamage));
         yield return new WaitForSecondsRealtime(Mathf.Max(0f, laserBeamDuration));
         float fade = Mathf.Max(0.01f, laserFadeTime);
         for (float t = 0f; t < fade; t += Time.unscaledDeltaTime)

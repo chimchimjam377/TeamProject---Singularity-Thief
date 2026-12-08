@@ -20,4 +20,4 @@ MonoBehaviour:
   stage4Candidates:
   - {fileID: 11400000, guid: 92c1cc17a6de91b43822e79c53b30522, type: 2}
   shopSceneName: Stage2_C
-  bossSceneName: Boss room
+  bossSceneName: Boss01

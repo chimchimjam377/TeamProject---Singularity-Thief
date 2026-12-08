@@ -1914,6 +1914,7 @@ MonoBehaviour:
   coreOpenVisual: {fileID: 1474342967}
   laserWarning: {fileID: 0}
   laserBlast: {fileID: 0}
+  laserDamage: 50
   laserRisePoint: {fileID: 0}
   arenaCamera: {fileID: 0}
   laserRiseTime: 1.2
@@ -1923,7 +1924,7 @@ MonoBehaviour:
   laserBeamTravelTime: 0.16
   laserFadeTime: 0.45
   laserOffscreenMargin: 0.75
-  laserFallbackRise: 20
+  laserFallbackRise: 19.9
   chainStruggleTime: 0.65
   chainStruggleHeight: 0.35
   phase1HP: 3000
@@ -2023,7 +2024,7 @@ MonoBehaviour:
   sweepArcAngle: 48
   sweepMiddleReach: 0.82
   sweepArmLag: 0.06
-  arenaWideSweep: 1
+  arenaWideSweep: 0
   sweepLeftLimit: {fileID: 0}
   sweepRightLimit: {fileID: 0}
   sweepEdgePadding: 0.2

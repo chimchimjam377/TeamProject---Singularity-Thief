@@ -50,7 +50,56 @@ namespace CombatBoss
             );
 
             return true;
+
+
         }
+
+
+        public bool TrySelectFarthest(
+            Vector3 playerPosition,
+            out Transform selectedPoint)
+        {
+            selectedPoint = null;
+
+            float farthestDistance = -1f;
+
+            foreach (Transform point in spawnPoints)
+            {
+                if (point == null)
+                    continue;
+
+                float distance = (
+                    (Vector2)point.position -
+                    (Vector2)playerPosition
+                ).sqrMagnitude;
+
+                if (distance > farthestDistance)
+                {
+                    farthestDistance = distance;
+                    selectedPoint = point;
+                }
+            }
+
+            if (selectedPoint == null)
+            {
+                Debug.LogError(
+                    "[Combat Boss] No valid farthest spawn point!",
+                    this
+                );
+
+                return false;
+            }
+
+            Debug.Log(
+                $"[Combat Boss] Farthest Spawn Point: {selectedPoint.name}",
+                this
+            );
+
+            return true;
+        }
+
+
+
 
         private void OnDrawGizmosSelected()
         {

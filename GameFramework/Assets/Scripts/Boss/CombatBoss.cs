@@ -6,6 +6,7 @@ namespace CombatBoss
 {
     public class CombatBossAI : MonoBehaviour
     {
+
         public enum BossState
         {
             Dormant,
@@ -13,13 +14,22 @@ namespace CombatBoss
             Searching,
             SelectingSpawnPoint,
             Relocating,
+
+            SpecialLaserPreparing,
+            SpecialLaserFiring,
+
             Appearing,
             Analyzing,
             PreparingAttack,
             Attacking,
+
+            MeleePreparing,
+            MeleeAttacking,
+
             Disappearing,
             Dead
         }
+
 
         [Header("References")]
         [SerializeField] private GameObject visualRoot;
@@ -46,12 +56,55 @@ namespace CombatBoss
         [SerializeField, Min(0.01f)] private float attack002BombInterval = 0.18f;
         [SerializeField, Min(0f)] private float attack002BombSpread = 4f;
         [SerializeField, Min(0f)] private float attack002BombSpawnDelay = 0.85f;
-
-
-
-     
-
         private bool attackBombSpawned;
+
+
+        [Header("Special Laser Cycle")]
+
+        [SerializeField] private CombatBossFanLaser fanLaserPrefab;
+        [SerializeField] private GameObject laserWarningEffectPrefab;
+
+        [Tooltip("전투 시작 후 특수 공격이 발동하기까지의 시간")]
+        [SerializeField, Min(1f)]
+        private float specialLaserInterval = 30f;
+
+        [Tooltip("레이저 발사 전 예고 시간")]
+        [SerializeField, Min(0f)]
+        private float specialLaserWarningDuration = 0.7f;
+
+        [Tooltip("레이저 지속 시간")]
+        [SerializeField, Min(0.1f)]
+        private float specialLaserDuration = 3f;
+
+        [Tooltip("부채꼴 전체 각도")]
+        [SerializeField, Range(10f, 160f)]
+        private float specialLaserAngle = 70f;
+
+        [Tooltip("기억한 플레이어 위치를 지나 추가로 뻗는 거리")]
+        [SerializeField, Min(0f)]
+        private float specialLaserExtraRange = 2f;
+
+        [SerializeField, Min(0)]
+        private int specialLaserDamagePerTick = 5;
+
+        [SerializeField, Min(0.01f)]
+        private float specialLaserDamageInterval = 0.25f;
+
+        [SerializeField]
+        private Vector2 specialLaserOriginOffset = new Vector2(0f, 1f);
+
+        private float nextSpecialLaserTime;
+        private bool isSpecialLaserCycle;
+        private CombatBossFanLaser activeFanLaser;
+
+
+
+
+
+
+
+
+
 
         [SerializeField] private PlayerStats player;
         [SerializeField] private Rigidbody2D bossBody;
@@ -87,6 +140,23 @@ namespace CombatBoss
 
         [SerializeField] private string hitAnimation = "Hit";
         [SerializeField] private string deadAnimation = "Dead";
+
+
+
+        [Header("Melee Follow-up")]
+
+        [SerializeField] private string meleeReadyAnimation = "ready002";
+        [SerializeField] private string meleeAttackAnimation = "Attack003";
+
+        [SerializeField, Min(0f)]
+        private float meleeReadyDuration = 0.45f;
+
+        [SerializeField, Min(0f)]
+        private float meleeAttackDuration = 0.8f;
+
+
+
+
 
         [Header("Pattern Test")]
         [SerializeField] private float closeRangeThreshold = 3f;
@@ -154,6 +224,9 @@ namespace CombatBoss
 
             hasStarted = true;
 
+            nextSpecialLaserTime =
+                Time.time + specialLaserInterval;
+
             ChangeState(BossState.Hidden);
         }
 
@@ -203,11 +276,19 @@ namespace CombatBoss
                         yield return new WaitForSeconds(0.5f);
                     }
 
+                    // 등장 전 플레이어의 위치를 기억한다.
                     searchedPlayerPosition = player.transform.position;
 
+                    // 특수 공격 시간이 도래했는지 확인한다.
+                    isSpecialLaserCycle =
+                        Time.time >= nextSpecialLaserTime;
+
                     Debug.Log(
-                        $"[Combat Boss] Player Position: {searchedPlayerPosition}",
-                        this
+                        $"[Combat Boss] Player Position: {searchedPlayerPosition}"
+                    );
+
+                    Debug.Log(
+                        $"[Combat Boss] Special Laser: {isSpecialLaserCycle}"
                     );
 
                     yield return new WaitForSeconds(searchingDuration);
@@ -224,19 +305,36 @@ namespace CombatBoss
 
                     selectedSpawnPoint = null;
 
-                    if (positionSelector != null &&
-                        positionSelector.TrySelectNearest(
-                            searchedPlayerPosition,
-                            out selectedSpawnPoint))
+                    bool foundSpawn = false;
+
+                    if (positionSelector != null)
                     {
-                        selectedSpawnPosition =
-                            selectedSpawnPoint.position;
+                        if (isSpecialLaserCycle)
+                        {
+                            // 특수 공격: 가장 먼 지점
+                            foundSpawn = positionSelector.TrySelectFarthest(
+                                searchedPlayerPosition,
+                                out selectedSpawnPoint
+                            );
+                        }
+                        else
+                        {
+                            // 일반 공격: 가장 가까운 지점
+                            foundSpawn = positionSelector.TrySelectNearest(
+                                searchedPlayerPosition,
+                                out selectedSpawnPoint
+                            );
+                        }
+                    }
+
+                    if (foundSpawn)
+                    {
+                        selectedSpawnPosition = selectedSpawnPoint.position;
                     }
                     else
                     {
                         Debug.LogWarning(
-                            "[Combat Boss] Spawn selection failed.",
-                            this
+                            "[Combat Boss] Spawn selection failed!"
                         );
 
                         selectedSpawnPosition = transform.position;
@@ -252,21 +350,25 @@ namespace CombatBoss
                 // ----------------------------
                 case BossState.Relocating:
 
-                    // 기존 위치에 퇴장 이펙트 생성
                     SpawnEffect(
                         disappearEffectPrefab,
                         transform.position
                     );
 
-                    // 보스 외형과 피격 판정 숨기기
                     SetBossVisible(false);
 
-                    // 선택 지점으로 이동
                     MoveBossTo(selectedSpawnPosition);
 
                     yield return new WaitForSeconds(relocatingDuration);
 
-                    GoToNextState(BossState.Appearing);
+                    if (isSpecialLaserCycle)
+                    {
+                        GoToNextState(BossState.SpecialLaserPreparing);
+                    }
+                    else
+                    {
+                        GoToNextState(BossState.Appearing);
+                    }
 
                     break;
 
@@ -276,21 +378,25 @@ namespace CombatBoss
                 // ----------------------------
                 case BossState.Appearing:
 
-                    // 플레이어를 바라보는 방향 결정
+                    // 플레이어가 있는 방향을 바라본다.
                     FacePlayer();
 
-                    // 보스 등장
+                    // 보스 외형과 피격 판정 활성화
                     SetBossVisible(true);
 
+                    // Idle 애니메이션 재생
                     PlayAnimation(idleAnimation);
 
+                    // 등장 이펙트 생성
                     SpawnEffect(
                         appearEffectPrefab,
                         transform.position
                     );
 
+                    // 등장 연출 대기
                     yield return new WaitForSeconds(appearingDuration);
 
+                    // 플레이어 상태 분석으로 이동
                     GoToNextState(BossState.Analyzing);
 
                     break;
@@ -419,6 +525,113 @@ namespace CombatBoss
 
                         break;
                     }
+
+
+
+                case BossState.SpecialLaserPreparing:
+
+                    // 보스는 아직 모습을 드러내지 않는다.
+                    Vector3 warningPosition =
+                        transform.position + (Vector3)specialLaserOriginOffset;
+
+                    SpawnEffect(
+                        laserWarningEffectPrefab,
+                        warningPosition
+                    );
+
+                    Debug.Log("[Combat Boss] Laser Warning!");
+
+                    yield return new WaitForSeconds(
+                        specialLaserWarningDuration
+                    );
+
+                    GoToNextState(BossState.SpecialLaserFiring);
+
+                    break;
+
+
+                // --------------------------------
+                // 실제 레이저 발사
+                // --------------------------------
+                case BossState.SpecialLaserFiring:
+
+                    Vector3 laserOrigin =
+                        transform.position + (Vector3)specialLaserOriginOffset;
+
+                    // 플레이어가 이전에 있었던 위치를 향한다.
+                    Vector2 laserDirection =
+                        (searchedPlayerPosition - laserOrigin).normalized;
+
+                    float targetDistance = Vector2.Distance(
+                        laserOrigin,
+                        searchedPlayerPosition
+                    );
+
+                    // 저장된 플레이어 위치까지 도달하도록 사거리 설정
+                    float laserRange =
+                        targetDistance + specialLaserExtraRange;
+
+                    if (fanLaserPrefab != null)
+                    {
+                        GameObject laserObject = Instantiate(
+                            fanLaserPrefab.gameObject,
+                            laserOrigin,
+                            Quaternion.identity
+                        );
+
+                        activeFanLaser =
+                            laserObject.GetComponent<CombatBossFanLaser>();
+
+                        if (activeFanLaser != null)
+                        {
+                            activeFanLaser.Initialize(
+                                player,
+                                laserOrigin,
+                                laserDirection,
+                                laserRange,
+                                specialLaserAngle,
+                                specialLaserDuration,
+                                specialLaserDamagePerTick,
+                                specialLaserDamageInterval,
+                                gameObject
+                            );
+                        }
+                        else
+                        {
+                            Debug.LogError(
+                                "[Combat Boss] Fan Laser component is missing!"
+                            );
+
+                            Destroy(laserObject);
+                        }
+                    }
+                    else
+                    {
+                        Debug.LogError(
+                            "[Combat Boss] Fan Laser Prefab is missing!"
+                        );
+                    }
+
+                    Debug.Log("[Combat Boss] Special Laser Fired!");
+
+                    yield return new WaitForSeconds(specialLaserDuration);
+
+                    if (activeFanLaser != null)
+                    {
+                        activeFanLaser.StopLaser();
+                        activeFanLaser = null;
+                    }
+
+                    // 다음 특수 공격 예약
+                    nextSpecialLaserTime =
+                        Time.time + specialLaserInterval;
+
+                    isSpecialLaserCycle = false;
+
+                    // 레이저가 끝난 다음 보스 등장
+                    GoToNextState(BossState.Appearing);
+
+                    break;
 
 
 
@@ -670,10 +883,7 @@ namespace CombatBoss
 
         private void FacePlayer()
         {
-            if (!TryFindPlayer())
-                return;
-
-            if (visualRoot == null)
+            if (!TryFindPlayer() || visualRoot == null)
                 return;
 
             float directionX =
@@ -682,23 +892,15 @@ namespace CombatBoss
             if (Mathf.Abs(directionX) < 0.01f)
                 return;
 
-            // 플레이어가 보스의 오른쪽에 있는가?
             bool playerOnRight = directionX > 0f;
-
-            // 원본 스프라이트의 기본 방향과 비교
             bool shouldFlip = playerOnRight != artworkFacesRight;
 
             Vector3 scale = visualRoot.transform.localScale;
 
-            // 기존 크기는 유지하고 X 방향만 변경
             scale.x = Mathf.Abs(scale.x) *
                       (shouldFlip ? -1f : 1f);
 
             visualRoot.transform.localScale = scale;
-
-            Debug.Log(
-                $"[Combat Boss] Facing: {(playerOnRight ? "Right" : "Left")}"
-            );
         }
 
 

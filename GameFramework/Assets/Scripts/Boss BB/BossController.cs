@@ -52,6 +52,8 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float deathFallTime = 1.25f;
     [SerializeField, Min(0f)] private float deathSideDrift = 0.35f;
     [SerializeField, Min(0.1f)] private float deathExitMargin = 1.5f;
+    [Header("Run clear connection")]
+    [SerializeField, Min(0f)] private float clearSceneDelay = 1.5f;
     [Header("Attack prefabs / drop points")]
     [SerializeField] private BossBomb bombPrefab;
     [SerializeField] private BossHomingBullet homingPrefab;
@@ -652,6 +654,21 @@ public class BossController : MonoBehaviour
         transform.position = end;
         transform.rotation = endRotation;
         Debug.Log("Boss death animation finished: fell below arena", this);
+
+        // Keep the defeated message visible briefly before progressing the run.
+        yield return new WaitForSecondsRealtime(Mathf.Max(0f, clearSceneDelay));
+
+        // Let the existing RunManager decide whether to load the next theme or the clear scene.
+        RunManager run = RunManager.Instance;
+        if (run != null && run.IsRunActive && run.CurrentPhase == RunPhase.Boss && run.CurrentTheme != null)
+        {
+            Debug.Log("[Boss Clear] Notifying RunManager.OnBossDefeated()", this);
+            run.OnBossDefeated();
+        }
+        else
+        {
+            Debug.LogWarning("[Boss Clear] No active boss run. Start from the normal run flow to test scene progression.", this);
+        }
         gameObject.SetActive(false);
     }
 

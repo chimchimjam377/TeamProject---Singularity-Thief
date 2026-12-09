@@ -2201,8 +2201,8 @@ Transform:
   m_GameObject: {fileID: 765228426}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14, y: 2, z: 0}
-  m_LocalScale: {x: 1, y: 4, z: 1}
+  m_LocalPosition: {x: 14, y: 5, z: 0}
+  m_LocalScale: {x: 1, y: 10, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -2515,6 +2515,7 @@ MonoBehaviour:
   deathFallTime: 1.25
   deathSideDrift: 0.35
   deathExitMargin: 1.5
+  clearSceneDelay: 1.5
   bombPrefab: {fileID: 9133912846917938182, guid: 9b42ef9cf85102e48aaba1cd3286ca98, type: 3}
   homingPrefab: {fileID: 8256914143647973745, guid: e37001930440a26489e6b5eab20bed0c, type: 3}
   leftDudDropPoint: {fileID: 839724515}
@@ -3030,8 +3031,8 @@ Transform:
   m_GameObject: {fileID: 1066433520}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -14, y: 2, z: 0}
-  m_LocalScale: {x: 1, y: 4, z: 1}
+  m_LocalPosition: {x: -14, y: 5, z: 0}
+  m_LocalScale: {x: 1, y: 10, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}

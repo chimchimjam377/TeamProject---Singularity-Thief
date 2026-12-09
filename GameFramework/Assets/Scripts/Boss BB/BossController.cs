@@ -155,6 +155,17 @@ public class BossController : MonoBehaviour
     private float nextReferenceSearch;
     private bool warnedMissingPlayer;
     public int CurrentHP => State == BossState.Phase2 || State == BossState.Dead ? currentCoreHP : hp;
+    // Read-only values for the boss HUD. No combat behaviour is changed.
+    public int HudPhase1HP => hp;
+    public int HudPhase1MaxHP => Mathf.Max(1, phase1HP);
+    public int HudCoreHP => currentCoreHP;
+    public int HudCoreMaxHP => Mathf.Max(1, coreHP);
+    public int HudCoreBombHits => coreBombHits;
+    public int HudCoreBombsRequired => Mathf.Max(1, bombsToOpenCore);
+    public float HudCoreSecondsRemaining => coreOpen ? Mathf.Max(0f, coreCloseTime - Time.time) : 0f;
+    public bool HudHasOverloaded => hasOverloaded;
+    public bool HudPhase2DudsUnlocked => State == BossState.Phase2 &&
+        Time.time >= phase2StartedAt + Mathf.Max(phase2IntroTime, phase2FirstDudDelay);
     public int ChainCount => chains;
     public bool CoreOpen => coreOpen;
     public bool BodyAttackActive => bodyAttackActive;

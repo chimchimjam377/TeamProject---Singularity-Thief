@@ -34,14 +34,7 @@ public class BossBombCarrier : MonoBehaviour
             else if (!holdPoint) Debug.LogWarning("[BombCarrier] F: Hold Point not assigned.", this);
             else
             {
-                BossBomb closest = null;
-                float best = pickupRange;
-                foreach (BossBomb bomb in FindObjectsByType<BossBomb>(FindObjectsSortMode.None))
-                {
-                    if (!bomb.CanPickUp) continue;
-                    float distance = Vector2.Distance(transform.position, bomb.transform.position);
-                    if (distance <= best) { closest = bomb; best = distance; }
-                }
+                BossBomb closest = FindClosestDud();
                 if (closest && closest.PickUp(holdPoint))
                 {
                     held = closest;
@@ -79,6 +72,41 @@ public class BossBombCarrier : MonoBehaviour
             Log("G: thrown toward " + direction.normalized);
         }
     }
+    // The UI and actual F input share the exact same selection and range.
+    private BossBomb FindClosestDud()
+    {
+        BossBomb closest = null;
+        float best = pickupRange;
+        foreach (BossBomb bomb in FindObjectsByType<BossBomb>(FindObjectsSortMode.None))
+        {
+            if (!bomb.CanPickUp) continue;
+            float distance = Vector2.Distance(transform.position, bomb.transform.position);
+            if (distance <= best) { closest = bomb; best = distance; }
+        }
+        return closest;
+    }
+
+    public bool TryGetBombPrompt(out BossBomb bomb, out string key)
+    {
+        bomb = null;
+        key = "";
+        if (!isActiveAndEnabled || grabbed || !holdPoint) return false;
+        if (held) { bomb = held; key = "G"; return true; }
+        bomb = FindClosestDud();
+        if (!bomb) return false;
+        key = "F";
+        return true;
+    }
+
+    // Validate cached UI selections every frame, without another scene-wide search.
+    public bool IsBombPromptValid(BossBomb bomb, string key)
+    {
+        if (!isActiveAndEnabled || grabbed || !holdPoint || !bomb || !bomb.isActiveAndEnabled) return false;
+        if (key == "G") return held == bomb;
+        return key == "F" && !held && bomb.CanPickUp &&
+            Vector2.Distance(transform.position, bomb.transform.position) <= pickupRange;
+    }
+
     private void Log(string message)
     {
         if (logBombInput) Debug.Log("[BombCarrier] " + message, this);

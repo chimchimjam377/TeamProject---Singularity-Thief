@@ -361,14 +361,8 @@ namespace CombatBoss
 
                     yield return new WaitForSeconds(relocatingDuration);
 
-                    if (isSpecialLaserCycle)
-                    {
-                        GoToNextState(BossState.SpecialLaserPreparing);
-                    }
-                    else
-                    {
-                        GoToNextState(BossState.Appearing);
-                    }
+                    // 특수 공격 여부와 관계없이 일단 등장한다.
+                    GoToNextState(BossState.Appearing);
 
                     break;
 
@@ -378,26 +372,35 @@ namespace CombatBoss
                 // ----------------------------
                 case BossState.Appearing:
 
-                    // 플레이어가 있는 방향을 바라본다.
-                    FacePlayer();
+                    // 특수 공격이면 저장된 플레이어 위치를 바라본다.
+                    if (isSpecialLaserCycle)
+                    {
+                        FacePosition(searchedPlayerPosition);
+                    }
+                    else
+                    {
+                        FacePlayer();
+                    }
 
-                    // 보스 외형과 피격 판정 활성화
                     SetBossVisible(true);
 
-                    // Idle 애니메이션 재생
                     PlayAnimation(idleAnimation);
 
-                    // 등장 이펙트 생성
                     SpawnEffect(
                         appearEffectPrefab,
                         transform.position
                     );
 
-                    // 등장 연출 대기
                     yield return new WaitForSeconds(appearingDuration);
 
-                    // 플레이어 상태 분석으로 이동
-                    GoToNextState(BossState.Analyzing);
+                    if (isSpecialLaserCycle)
+                    {
+                        GoToNextState(BossState.SpecialLaserPreparing);
+                    }
+                    else
+                    {
+                        GoToNextState(BossState.Analyzing);
+                    }
 
                     break;
 
@@ -530,9 +533,13 @@ namespace CombatBoss
 
                 case BossState.SpecialLaserPreparing:
 
-                    // 보스는 아직 모습을 드러내지 않는다.
+                    SetBossVisible(true);
+
+                    PlayAnimation(idleAnimation);
+
                     Vector3 warningPosition =
-                        transform.position + (Vector3)specialLaserOriginOffset;
+                        transform.position +
+                        (Vector3)specialLaserOriginOffset;
 
                     SpawnEffect(
                         laserWarningEffectPrefab,
@@ -555,19 +562,29 @@ namespace CombatBoss
                 // --------------------------------
                 case BossState.SpecialLaserFiring:
 
-                    Vector3 laserOrigin =
-                        transform.position + (Vector3)specialLaserOriginOffset;
+                    // 레이저 발사 중에도 보스는 계속 보인다.
+                    SetBossVisible(true);
 
-                    // 플레이어가 이전에 있었던 위치를 향한다.
+                    PlayAnimation(idleAnimation);
+
+                    Vector3 laserOrigin =
+                        transform.position +
+                        (Vector3)specialLaserOriginOffset;
+
+                    // 숨기기 전에 저장했던 플레이어 위치를 사용한다.
                     Vector2 laserDirection =
                         (searchedPlayerPosition - laserOrigin).normalized;
+
+                    if (laserDirection.sqrMagnitude < 0.001f)
+                    {
+                        laserDirection = Vector2.right;
+                    }
 
                     float targetDistance = Vector2.Distance(
                         laserOrigin,
                         searchedPlayerPosition
                     );
 
-                    // 저장된 플레이어 위치까지 도달하도록 사거리 설정
                     float laserRange =
                         targetDistance + specialLaserExtraRange;
 
@@ -599,22 +616,18 @@ namespace CombatBoss
                         else
                         {
                             Debug.LogError(
-                                "[Combat Boss] Fan Laser component is missing!"
+                                "[Combat Boss] Fan Laser component missing!"
                             );
 
                             Destroy(laserObject);
                         }
                     }
-                    else
-                    {
-                        Debug.LogError(
-                            "[Combat Boss] Fan Laser Prefab is missing!"
-                        );
-                    }
 
                     Debug.Log("[Combat Boss] Special Laser Fired!");
 
-                    yield return new WaitForSeconds(specialLaserDuration);
+                    yield return new WaitForSeconds(
+                        specialLaserDuration
+                    );
 
                     if (activeFanLaser != null)
                     {
@@ -622,14 +635,12 @@ namespace CombatBoss
                         activeFanLaser = null;
                     }
 
-                    // 다음 특수 공격 예약
                     nextSpecialLaserTime =
                         Time.time + specialLaserInterval;
 
                     isSpecialLaserCycle = false;
 
-                    // 레이저가 끝난 다음 보스 등장
-                    GoToNextState(BossState.Appearing);
+                    GoToNextState(BossState.Analyzing);
 
                     break;
 
@@ -903,6 +914,30 @@ namespace CombatBoss
             visualRoot.transform.localScale = scale;
         }
 
+
+        private void FacePosition(Vector3 targetPosition)
+        {
+            if (visualRoot == null)
+                return;
+
+            float directionX =
+                targetPosition.x - transform.position.x;
+
+            if (Mathf.Abs(directionX) < 0.01f)
+                return;
+
+            bool targetOnRight = directionX > 0f;
+
+            bool shouldFlip =
+                targetOnRight != artworkFacesRight;
+
+            Vector3 scale = visualRoot.transform.localScale;
+
+            scale.x = Mathf.Abs(scale.x) *
+                (shouldFlip ? -1f : 1f);
+
+            visualRoot.transform.localScale = scale;
+        }
 
 
 

@@ -2602,7 +2602,7 @@ MonoBehaviour:
   logAttackPatterns: 1
   leftRig: {fileID: 1427401981}
   rightRig: {fileID: 1589109308}
-  animationTest: 3
+  animationTest: 0
 --- !u!1 &971767182
 GameObject:
   m_ObjectHideFlags: 0

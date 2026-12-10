@@ -17,9 +17,9 @@ public class CreditsRoll : MonoBehaviour
     {
         Canvas.ForceUpdateCanvases();
 
-        // 크레딧을 화면 아래쪽에서 시작
+       // 부모 높이의 절반 기준 + startOffset 만큼 아래에서 시작하도록 변경
         Vector2 position = content.anchoredPosition;
-        position.y = -GetComponent<RectTransform>().rect.height - startOffset;
+        position.y = -(GetComponent<RectTransform>().rect.height * 0.5f) - startOffset;
         content.anchoredPosition = position;
 
         yield return new WaitForSecondsRealtime(startDelay);

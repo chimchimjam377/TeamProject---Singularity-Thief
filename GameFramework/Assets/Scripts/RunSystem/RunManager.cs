@@ -532,4 +532,13 @@ public class RunManager : MonoBehaviour
         ResetRunForExit();
         LoadScene(titleSceneName);
     }
+
+
+
+
+
+
+
+
+
 }

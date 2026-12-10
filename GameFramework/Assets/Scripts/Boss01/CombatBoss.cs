@@ -154,7 +154,7 @@ namespace CombatBoss
         [SerializeField, Min(0f)]
         private float meleeAttackDuration = 0.8f;
 
-
+        
 
 
 
@@ -186,6 +186,10 @@ namespace CombatBoss
         private Coroutine stateCoroutine;
 
         private bool hasStarted;
+
+        //보스 사망
+        private Coroutine deathCoroutine;
+        private bool deathReported;
 
         private Vector3 searchedPlayerPosition;
 
@@ -818,12 +822,110 @@ namespace CombatBoss
 
             currentState = BossState.Dead;
 
+            // 피격 판정 비활성화
             SetHurtboxesEnabled(false);
 
+            // 사망 애니메이션 재생
             PlayAnimation(deadAnimation);
 
             Debug.Log("[Combat Boss] Dead", this);
+
+            // 사망 애니메이션 종료 대기
+            deathCoroutine = StartCoroutine(
+                WaitForDeathAnimation()
+            );
         }
+
+
+        private IEnumerator WaitForDeathAnimation()
+        {
+            if (animator == null)
+            {
+                Debug.LogError("[Combat Boss] Animator is missing!");
+
+                NotifyRunManager();
+                yield break;
+            }
+
+            // 사망 상태가 Animator에 반영될 때까지 대기
+            float elapsed = 0f;
+            float timeout = 2f;
+
+            bool foundDeathState = false;
+
+            while (elapsed < timeout)
+            {
+                AnimatorStateInfo stateInfo =
+                    animator.GetCurrentAnimatorStateInfo(0);
+
+                if (stateInfo.IsName(deadAnimation))
+                {
+                    foundDeathState = true;
+                    break;
+                }
+
+                elapsed += Time.deltaTime;
+
+                yield return null;
+            }
+
+            // 사망 상태를 찾지 못한 경우
+            if (!foundDeathState)
+            {
+                Debug.LogError(
+                    $"[Combat Boss] Death Animation State를 찾을 수 없습니다: {deadAnimation}"
+                );
+
+                NotifyRunManager();
+                yield break;
+            }
+
+            Debug.Log("[Combat Boss] Death Animation Playing");
+
+            // 사망 애니메이션이 끝날 때까지 대기
+            while (true)
+            {
+                AnimatorStateInfo stateInfo =
+                    animator.GetCurrentAnimatorStateInfo(0);
+
+                if (!stateInfo.IsName(deadAnimation))
+                {
+                    Debug.LogWarning(
+                        "[Combat Boss] Death Animation State가 종료되었습니다."
+                    );
+
+                    break;
+                }
+
+                if (stateInfo.normalizedTime >= 1f)
+                    break;
+
+                yield return null;
+            }
+
+            Debug.Log("[Combat Boss] Death Animation Finished!");
+
+            NotifyRunManager();
+        }
+
+        private void NotifyRunManager()
+        {
+            if (deathReported)
+                return;
+
+            deathReported = true;
+
+            if (RunManager.Instance == null)
+            {
+                Debug.LogError("[Combat Boss] RunManager가 없습니다!");
+                return;
+            }
+
+            Debug.Log("[Combat Boss] Boss Defeated!");
+
+            RunManager.Instance.OnBossDefeated();
+        }
+
 
         private void OnDisable()
         {

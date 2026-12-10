@@ -168,7 +168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CreditsRoll
   content: {fileID: 175861840}
-  speed: 100
+  speed: 150
   startDelay: 1
   startOffset: 100
   endOffset: 300

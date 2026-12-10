@@ -11331,7 +11331,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &750701906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12476,6 +12476,14 @@ MonoBehaviour:
     m_Bits: 128
   wallClimbSpeed: 15
   playerState: {fileID: 963595132}
+  smokeAnimator: {fileID: 0}
+  effectLifetime: 1
+  audioSource: {fileID: 0}
+  jumpSound: {fileID: 0}
+  landingSound: {fileID: 0}
+  defaultFootstepSound: {fileID: 0}
+  footstepInterval: 0.35
+  groundSounds: []
 --- !u!50 &963595136
 Rigidbody2D:
   serializedVersion: 5
@@ -12532,24 +12540,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f17369c5302f6394a90d9cdf4fe6398e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
-  baseLevel: 1
-  baseMaxHealth: 100
-  baseAttackBonus: 0
-  healthIncreasePerLevel: 20
-  attackIncreasePerLevel: 5
-  currentLevel: 0
-  maxHealth: 100
-  currentAttackBonus: 0
-  maxStamina: 100
-  staminaRecoveryPerSecond: 20
-  staminaRecoveryDelay: 1.5
-  currentDeathCount: 0
-  SoundPower: 10
-  criticalChanceBonus: 0
-  criticalDamageBonus: 0.5
-  slashDamageBonus: 0
-  pierceDamageBonus: 0
-  bluntDamageBonus: 0
 --- !u!114 &963595139
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12562,6 +12552,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 463195d97150a40d2a22a6b678c04577, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
+  gameOverPanel: {fileID: 0}
   baseLevel: 1
   baseMaxHealth: 100
   baseAttackBonus: 0
@@ -24551,7 +24542,7 @@ MonoBehaviour:
     m_Bits: 512
   warningTime: 0.8
   blinkInterval: 0.2
-  spriteRenderer: {fileID: 0}
+  spriteRenderer: {fileID: 2085234919}
 --- !u!212 &2085234919
 SpriteRenderer:
   serializedVersion: 3

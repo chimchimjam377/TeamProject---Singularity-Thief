@@ -788,7 +788,9 @@ MonoBehaviour:
   m_text: "THE END\n\r\nDIRECTOR\r\n\uB9C8\uC900\n\r\nPROGRAMMING\n\uB9C8\uC900\r\n\uC11C\uBC14\uB2E4
     \n\uC774\uC900\uC11C\n\uC815\uD0DC\uD55C\n\r\nART\r\n\uB9C8\uC900\n\uAC15\uBBFC\uC11C\n\uC774\uC900\uC601\n\r\nSPECIAL
     THANKS\r\n\uD50C\uB808\uC774\uC5B4 \uC5EC\uB7EC\uBD84\n\r\nThank you for playing.\n\uD50C\uB808\uC774
-    \uD574\uC8FC\uC154\uC11C \uAC10\uC0AC\uD569\uB2C8\uB2E4."
+    \uD574\uC8FC\uC154\uC11C \uAC10\uC0AC\uD569\uB2C8\uB2E4.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\uADF8\uB9AC\uACE0
+    \n\n\uB514\uB809\uD130\uC758 \uB9D0\uC774 \uC788\uACA0\uC2B5\uB2C8\uB2E4.\n\n\n\n\n\n\n\n\uD300\uD50C\uC744
+    \n\uAC70\uC758 \uD63C\uC790\uC11C\n\uD560\uC904\uC740 \uBAB0\uB790\uB2E4.."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 746b3b78285cfc847ae1a7b84e64c602, type: 2}
   m_sharedMaterial: {fileID: 8725562219540647668, guid: 746b3b78285cfc847ae1a7b84e64c602, type: 2}
